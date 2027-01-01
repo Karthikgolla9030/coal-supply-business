@@ -1,0 +1,408 @@
+/* ── COAL INVOICE Add Customer Form ───────────────────────────── */
+
+.cform-page {
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 18px;
+  padding-bottom: 32px;
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.cform-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cform-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.cform-back-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+.cform-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+/* ── Form Card ───────────────────────────────────────────────── */
+.cform-card {
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 16px 20px;
+  margin-bottom: 18px;
+}
+
+.cform-card-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 13px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  font-weight: 600;
+  color: #e6eef0;
+}
+
+.cform-card-header-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.cform-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.cform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cform-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #dce5e8;
+  line-height: 1.3;
+}
+
+.cform-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+/* ── Icon Inputs & Select ────────────────────────────────────── */
+.cform-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.cform-input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cform-input-icon--top {
+  top: 14px;
+  transform: none;
+}
+
+.cform-select-chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9aa5ae;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cform-input,
+.cform-select,
+.cform-textarea {
+  width: 100%;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 14.5px;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.cform-input,
+.cform-select {
+  height: 46px !important;
+  min-height: 46px !important;
+  padding: 0 14px 0 42px !important;
+}
+
+.cform-select {
+  padding-right: 40px !important;
+  background-image: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.cform-select--placeholder {
+  color: #d7e1e4 !important;
+}
+
+.cform-textarea {
+  height: auto !important;
+  min-height: 92px !important;
+  padding: 12px 14px 12px 42px !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.cform-input::placeholder,
+.cform-textarea::placeholder {
+  color: #7c8b93;
+}
+
+.cform-input:hover,
+.cform-select:hover,
+.cform-textarea:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.cform-input:focus,
+.cform-select:focus,
+.cform-textarea:focus {
+  border-color: #3dd1b4 !important;
+  background: #0d1418 !important;
+}
+
+.cform-input[readonly] {
+  color: #c2cdd2 !important;
+  cursor: default;
+}
+
+.cform-input.error,
+.cform-select.error,
+.cform-textarea.error {
+  border-color: #ef4444 !important;
+}
+
+/* ── GST Radio Options ───────────────────────────────────────── */
+.cform-radio-group {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.cform-radio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #e4ecee;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cform-radio-input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0;
+  border-radius: 9999px !important;
+  border: 1.75px solid #6b7b83;
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cform-radio-input:checked {
+  border-color: #3dd1b4;
+  background: rgba(61, 209, 180, 0.12);
+}
+
+.cform-radio-input:checked::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: #3dd1b4;
+}
+
+.cform-radio-input:focus-visible {
+  outline: 2px solid #3dd1b4;
+  outline-offset: 2px;
+}
+
+/* ── GSTIN + Verify Row ──────────────────────────────────────── */
+.cform-gstin-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cform-gstin-input-col {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.cform-verify-btn {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #141d22;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4ecee;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cform-verify-btn:hover:not(:disabled) {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #3dd1b4;
+}
+
+.cform-verify-msg {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.cform-verify-msg--success {
+  color: #3dd1b4;
+}
+
+.cform-verify-msg--error {
+  color: #ef4444;
+}
+
+/* ── Bottom Actions ──────────────────────────────────────────── */
+.cform-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cform-btn-cancel,
+.cform-btn-save {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cform-btn-cancel {
+  background: #0e1518;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4ecee;
+}
+
+.cform-btn-cancel:hover {
+  background: #141d22;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.cform-btn-save {
+  background: #98d8cd;
+  border: 1px solid rgba(152, 216, 205, 0.4);
+  color: #0b1416;
+}
+
+.cform-btn-save:hover:not(:disabled) {
+  background: #a8e1d7;
+}
+
+.cform-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ── Larger Viewports (>= 640px) ─────────────────────────────── */
+@media (min-width: 640px) {
+  .cform-page {
+    padding-top: 26px;
+  }
+
+  .cform-card {
+    padding: 22px 24px 24px;
+  }
+
+  .cform-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .cform-btn-cancel {
+    min-width: 120px;
+  }
+
+  .cform-btn-save {
+    min-width: 180px;
+  }
+}
+
+/* ── Narrow Mobile Viewports (<= 380px) ──────────────────────── */
+@media (max-width: 380px) {
+  .cform-page {
+    padding-top: 14px;
+  }
+
+  .cform-card {
+    padding: 15px 12px 16px;
+    border-radius: 14px;
+  }
+
+  .cform-radio-group {
+    gap: 16px;
+  }
+
+  .cform-actions {
+    gap: 8px;
+  }
+
+  .cform-btn-cancel,
+  .cform-btn-save {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}

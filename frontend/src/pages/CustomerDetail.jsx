@@ -17,10 +17,24 @@ import { getSales } from '../api/sales';
 import { verifyGSTIN } from '../api/gst';
 import { getInvoices, downloadInvoicePdf } from '../api/invoices';
 import { Link } from 'react-router-dom';
-import { FileText, ArrowLeft, Save, Edit2, CheckCircle, AlertCircle, Calendar, Wallet } from 'lucide-react';
+import {
+  FileText,
+  ArrowLeft,
+  Save,
+  Edit2,
+  CheckCircle,
+  AlertCircle,
+  User,
+  CreditCard,
+  Phone,
+  MapPin,
+  Code,
+  ChevronDown,
+} from 'lucide-react';
 import RecordPaymentModal from '../components/ledger/RecordPaymentModal';
 import EntryDetailsModal from '../components/ledger/EntryDetailsModal';
 import { ledgerApi } from '../api/ledger';
+import './CustomerForm.css';
 
 const EMPTY_FORM = {
   name: '',
@@ -563,14 +577,32 @@ function CustomerOverviewSummary({ customer }) {
   );
 }
 
+function IconField({ label, id, required, icon, error, children }) {
+  return (
+    <div className="cform-field">
+      <label className="cform-label" htmlFor={id}>
+        {label}
+        {required && <span className="required"> *</span>}
+      </label>
+      <div className="cform-input-wrap">
+        <span className="cform-input-icon" aria-hidden="true">
+          {icon}
+        </span>
+        {children}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </div>
+  );
+}
+
 // ── New Customer form ─────────────────────────────────────────
-function CustomerForm({ onSaved }) {
+function CustomerForm() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState(null);
-  
+
   const [verifyingGst, setVerifyingGst] = useState(false);
   const [gstVerifyMsg, setGstVerifyMsg] = useState(null); // { type: 'success'|'error', text: '...' }
 
@@ -614,13 +646,13 @@ function CustomerForm({ onSaved }) {
         const newName = result.trade_name || result.legal_name || form.name;
         const newAddress = result.address || form.address;
         const newState = result.state || form.state;
-        
+
         let newStateCode = form.state_code;
         if (result.state) {
-           newStateCode = getStateCode(result.state) || form.state_code;
+          newStateCode = getStateCode(result.state) || form.state_code;
         }
 
-        setForm(p => ({
+        setForm((p) => ({
           ...p,
           gstin: cleanGstin,
           gst_verified: true,
@@ -630,20 +662,20 @@ function CustomerForm({ onSaved }) {
           name: newName,
           address: newAddress,
           state: newState,
-          state_code: newStateCode
+          state_code: newStateCode,
         }));
-        
-        setGstVerifyMsg({ 
-          type: 'success', 
-          text: `✓ GSTIN Verified${result.status ? ` (Status: ${result.status})` : ''}` 
+
+        setGstVerifyMsg({
+          type: 'success',
+          text: `✓ GSTIN Verified${result.status ? ` (Status: ${result.status})` : ''}`,
         });
       } else {
         setGstVerifyMsg({ type: 'error', text: `❌ ${data.error || 'Failed to verify GSTIN.'}` });
       }
-    } catch (err) {
-      setGstVerifyMsg({ 
-        type: 'error', 
-        text: `⚠️ GST verification service is temporarily unavailable. Please try again.` 
+    } catch {
+      setGstVerifyMsg({
+        type: 'error',
+        text: '⚠️ GST verification service is temporarily unavailable. Please try again.',
       });
     } finally {
       setVerifyingGst(false);
@@ -656,7 +688,7 @@ function CustomerForm({ onSaved }) {
     setAlert(null);
 
     const payload = { ...form };
-    
+
     // Aadhaar frontend validation for unregistered
     if (!payload.gst_registered) {
       const cleanedAadhaar = (payload.aadhaar_no || '').replace(/\s/g, '');
@@ -689,132 +721,243 @@ function CustomerForm({ onSaved }) {
   };
 
   return (
-    <div className="page-content">
-      <div className="page-header" style={{ alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <button className="btn btn-secondary btn-sm" style={{ padding: '0 10px', height: '36px', minHeight: '36px', flexShrink: 0 }} onClick={() => navigate('/customers')}>
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <h1 className="page-title">Add Customer</h1>
-            <p className="page-subtitle">Create a new customer record</p>
-          </div>
-        </div>
+    <div className="page-content cform-page">
+      <div className="cform-header">
+        <button
+          type="button"
+          className="cform-back-btn"
+          aria-label="Back to customers"
+          onClick={() => navigate('/customers')}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <h1 className="cform-title">Add Customer</h1>
       </div>
 
       {alert && (
-        <div className={`alert alert-${alert.type}`}>
+        <div className={`alert alert-${alert.type}`} role="alert">
           {alert.message}
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className="card">
-          <div className="card-title">Customer Details</div>
-          <div className="form-grid">
-            <FormField label="Customer Name" name="name" id="customer_name" required
-              value={form.name} onChange={handleChange} error={errors.name}
-              placeholder="e.g. Sri Hanuman Bricks" />
-            
+        <div className="cform-card">
+          <div className="cform-card-header">
+            <User size={18} className="cform-card-header-icon" aria-hidden="true" />
+            <span>Customer Details</span>
+          </div>
 
-              
-            <div className="form-field span-2">
-              <label>GST Registration <span className="required">*</span></label>
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'normal' }}>
-                  <input type="radio" name="gst_registered" value="true" checked={form.gst_registered === true} onChange={handleChange} />
-                  GST Registered
+          <div className="cform-fields">
+            <IconField
+              label="Customer Name"
+              id="customer_name"
+              required
+              icon={<User size={16} />}
+              error={errors.name}
+            >
+              <input
+                type="text"
+                id="customer_name"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                placeholder="e.g. Sri Hanuman Bricks"
+                required
+                className={`cform-input${errors.name ? ' error' : ''}`}
+              />
+            </IconField>
+
+            <div className="cform-field">
+              <span className="cform-label">
+                GST Registration<span className="required"> *</span>
+              </span>
+              <div className="cform-radio-group" role="radiogroup" aria-label="GST Registration">
+                <label className="cform-radio-label">
+                  <input
+                    type="radio"
+                    name="gst_registered"
+                    value="true"
+                    className="cform-radio-input"
+                    checked={form.gst_registered === true}
+                    onChange={handleChange}
+                  />
+                  <span>GST Registered</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'normal' }}>
-                  <input type="radio" name="gst_registered" value="false" checked={form.gst_registered === false} onChange={handleChange} />
-                  Unregistered
+                <label className="cform-radio-label">
+                  <input
+                    type="radio"
+                    name="gst_registered"
+                    value="false"
+                    className="cform-radio-input"
+                    checked={form.gst_registered === false}
+                    onChange={handleChange}
+                  />
+                  <span>Unregistered</span>
                 </label>
-              </div>
-              <div className="help-text" style={{ marginTop: '0.25rem' }}>
-                {form.gst_registered ? "Select GST Registered only if the customer has a valid GST registration." : "No GSTIN is required for an unregistered customer."}
               </div>
             </div>
 
             {form.gst_registered ? (
-              <div className="form-field">
-                <label htmlFor="customer_gstin">
-                  GSTIN <span className="required">*</span>
+              <div className="cform-field">
+                <label className="cform-label" htmlFor="customer_gstin">
+                  GSTIN<span className="required"> *</span>
                 </label>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                    <input
-                      type="text"
-                      id="customer_gstin"
-                      name="gstin"
-                      value={form.gstin}
-                      onChange={handleChange}
-                      placeholder="e.g. 29ABCDE1234F1Z5"
-                      maxLength={15}
-                      className={`form-input ${errors.gstin ? 'error' : ''}`}
-                    />
+                <div className="cform-gstin-row">
+                  <div className="cform-gstin-input-col">
+                    <div className="cform-input-wrap">
+                      <span className="cform-input-icon" aria-hidden="true">
+                        <CreditCard size={16} />
+                      </span>
+                      <input
+                        type="text"
+                        id="customer_gstin"
+                        name="gstin"
+                        value={form.gstin}
+                        onChange={handleChange}
+                        placeholder="e.g. 29ABCDE1234F1Z5"
+                        maxLength={15}
+                        className={`cform-input${errors.gstin ? ' error' : ''}`}
+                      />
+                    </div>
                     {errors.gstin && <p className="form-error">{errors.gstin}</p>}
                     {gstVerifyMsg && (
-                      <p style={{ 
-                        marginTop: '0.25rem', 
-                        fontSize: '0.85rem', 
-                        color: gstVerifyMsg.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)'
-                      }}>
+                      <p className={`cform-verify-msg cform-verify-msg--${gstVerifyMsg.type}`}>
                         {gstVerifyMsg.text}
                       </p>
                     )}
                   </div>
-                  <button 
-                    type="button" 
-                    className="btn btn-secondary" 
+                  <button
+                    type="button"
+                    className="cform-verify-btn"
                     onClick={handleVerifyGSTIN}
                     disabled={verifyingGst}
-                    style={{ whiteSpace: 'nowrap' }}
                   >
                     {verifyingGst ? 'Verifying...' : 'Verify GSTIN'}
                   </button>
                 </div>
               </div>
             ) : (
-              <FormField label="Aadhaar Number" name="aadhaar_no" id="customer_aadhaar" required
-                value={form.aadhaar_no} onChange={handleChange} error={errors.aadhaar_no}
-                placeholder="e.g. 1234 5678 9012" maxLength={14} />
-            )}
-            <FormField label="Phone" name="phone" id="customer_phone" type="tel"
-              value={form.phone} onChange={handleChange} error={errors.phone}
-              placeholder="e.g. 9876543210" />
-            <div className="form-field">
-              <label htmlFor="customer_state">State</label>
-              <select
-                id="customer_state"
-                name="state"
-                value={form.state}
-                onChange={handleChange}
-                className={`form-control ${errors.state ? 'error' : ''}`}
+              <IconField
+                label="Aadhaar Number"
+                id="customer_aadhaar"
+                required
+                icon={<CreditCard size={16} />}
+                error={errors.aadhaar_no}
               >
-                <option value="">-- Select State --</option>
-                {INDIAN_STATES.map((s) => (
-                  <option key={s.code} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              {errors.state && <div className="error-msg">{errors.state}</div>}
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  id="customer_aadhaar"
+                  name="aadhaar_no"
+                  value={form.aadhaar_no}
+                  onChange={handleChange}
+                  placeholder="e.g. 1234 5678 9012"
+                  maxLength={14}
+                  required
+                  className={`cform-input${errors.aadhaar_no ? ' error' : ''}`}
+                />
+              </IconField>
+            )}
+
+            <IconField
+              label="Phone"
+              id="customer_phone"
+              icon={<Phone size={16} />}
+              error={errors.phone}
+            >
+              <input
+                type="tel"
+                inputMode="tel"
+                id="customer_phone"
+                name="phone"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="e.g. 9876543210"
+                className={`cform-input${errors.phone ? ' error' : ''}`}
+              />
+            </IconField>
+
+            <div className="cform-field">
+              <label className="cform-label" htmlFor="customer_state">
+                State
+              </label>
+              <div className="cform-input-wrap">
+                <span className="cform-input-icon" aria-hidden="true">
+                  <MapPin size={16} />
+                </span>
+                <select
+                  id="customer_state"
+                  name="state"
+                  value={form.state}
+                  onChange={handleChange}
+                  className={`cform-select${!form.state ? ' cform-select--placeholder' : ''}${errors.state ? ' error' : ''}`}
+                >
+                  <option value="">Select State</option>
+                  {INDIAN_STATES.map((s) => (
+                    <option key={s.code} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="cform-select-chevron" aria-hidden="true">
+                  <ChevronDown size={16} />
+                </span>
+              </div>
+              {errors.state && <p className="form-error">{errors.state}</p>}
             </div>
-            <FormField label="State Code" name="state_code" id="customer_state_code"
-              value={form.state_code} readOnly help="Derived automatically" />
-            <div className="form-field span-2">
-              <FormField label="Address" name="address" id="customer_address" as="textarea"
-                value={form.address} onChange={handleChange} error={errors.address}
-                placeholder="Full billing address" />
+
+            <IconField
+              label="State Code"
+              id="customer_state_code"
+              icon={<Code size={16} />}
+              error={errors.state_code}
+            >
+              <input
+                type="text"
+                id="customer_state_code"
+                name="state_code"
+                value={form.state_code}
+                readOnly
+                className="cform-input"
+              />
+            </IconField>
+
+            <div className="cform-field">
+              <label className="cform-label" htmlFor="customer_address">
+                Address
+              </label>
+              <div className="cform-input-wrap">
+                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
+                  <MapPin size={16} />
+                </span>
+                <textarea
+                  id="customer_address"
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  placeholder="Full billing address"
+                  className={`cform-textarea${errors.address ? ' error' : ''}`}
+                />
+              </div>
+              {errors.address && <p className="form-error">{errors.address}</p>}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('/customers')}>
+        <div className="cform-actions">
+          <button
+            type="button"
+            className="cform-btn-cancel"
+            onClick={() => navigate('/customers')}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving} id="save-customer-btn">
+          <button
+            type="submit"
+            className="cform-btn-save"
+            disabled={saving}
+            id="save-customer-btn"
+          >
             {saving ? (
               <><span className="spinner" /> Saving…</>
             ) : (
