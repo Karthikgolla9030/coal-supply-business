@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import FormField from '../components/FormField';
 import StatusBadge from '../components/StatusBadge';
-import EmptyState from '../components/EmptyState';
 import { INDIAN_STATES, getStateCode } from '../utils/states';
 import {
   getCustomer,
@@ -10,13 +9,11 @@ import {
   updateCustomer,
   deactivateCustomer,
   reactivateCustomer,
-  getCustomerLedgerHistory,
-  getCustomerSaleSummary
+  getCustomerSaleSummary,
 } from '../api/customers';
 import { getSales } from '../api/sales';
 import { verifyGSTIN } from '../api/gst';
-import { getInvoices, downloadInvoicePdf } from '../api/invoices';
-import { Link } from 'react-router-dom';
+import { getInvoices } from '../api/invoices';
 import {
   FileText,
   ArrowLeft,
@@ -30,11 +27,21 @@ import {
   MapPin,
   Code,
   ChevronDown,
+  ChevronRight,
+  Truck,
+  Layers,
+  Wallet,
+  IndianRupee,
+  ShoppingCart,
+  ExternalLink,
+  Hourglass,
+  Calendar,
 } from 'lucide-react';
 import RecordPaymentModal from '../components/ledger/RecordPaymentModal';
 import EntryDetailsModal from '../components/ledger/EntryDetailsModal';
 import { ledgerApi } from '../api/ledger';
 import './CustomerForm.css';
+import './CustomerDetail.css';
 
 const EMPTY_FORM = {
   name: '',
@@ -52,6 +59,32 @@ const EMPTY_FORM = {
   phone: '',
 };
 
+const formatINR = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount || 0);
+
+const formatShortDate = (dateStr) => {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit',
+  });
+};
+
+const formatLongDate = (dateStr) => {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
 function extractErrors(data) {
   if (!data || typeof data !== 'object') return {};
   const errors = {};
@@ -61,8 +94,19 @@ function extractErrors(data) {
   return errors;
 }
 
+function BarsChartIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="6" y1="19" x2="6" y2="14" />
+      <line x1="12" y1="19" x2="12" y2="9" />
+      <line x1="18" y1="19" x2="18" y2="5" />
+    </svg>
+  );
+}
+
 // ── Customer Invoice History ──────────────────────────────────
 function CustomerInvoiceHistory({ customerId }) {
+  const navigate = useNavigate();
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -71,68 +115,131 @@ function CustomerInvoiceHistory({ customerId }) {
   const pageSize = 20;
 
   useEffect(() => {
-    setLoading(true);
-    getInvoices({ customer: customerId, page })
-      .then(res => {
-        setInvoices(res.data.results);
-        setCount(res.data.count);
-        setError('');
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setError('');
+        }
+        return getInvoices({ customer: customerId, page });
       })
-      .catch(err => setError('Failed to load invoices.'))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (cancelled) return;
+        const results = res.data?.results || (Array.isArray(res.data) ? res.data : []);
+        setInvoices(results);
+        setCount(res.data?.count ?? results.length);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Failed to load invoices.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [customerId, page]);
 
-  const formatAmount = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency', currency: 'INR',
-    }).format(amount);
-  };
-
-  if (loading && invoices.length === 0) return <div className="loading-state"><span className="spinner" /> Loading history...</div>;
+  if (loading && invoices.length === 0) {
+    return (
+      <div className="loading-state">
+        <span className="spinner" /> Loading history...
+      </div>
+    );
+  }
   if (error) return <div className="alert alert-error">{error}</div>;
-  if (invoices.length === 0) return <EmptyState icon={<FileText size={48} />} title="No invoices found" message="This customer has no invoice history." />;
 
   return (
-    <div>
-      <div className="table-wrapper" style={{ overflowX: 'auto', border: '1px solid var(--color-border)', borderRadius: '6px' }}>
-        <table className="table" style={{ width: '100%', minWidth: '500px', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-          <thead>
-            <tr style={{ backgroundColor: 'var(--color-bg-subtle)', textAlign: 'left', borderBottom: '1px solid var(--color-border)' }}>
-              <th style={{ padding: '0.75rem' }}>Invoice</th>
-              <th style={{ padding: '0.75rem' }}>Date</th>
-              <th style={{ padding: '0.75rem' }}>Type</th>
-              <th style={{ padding: '0.75rem', textAlign: 'right' }}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map(inv => (
-              <tr key={inv.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                <td style={{ padding: '0.75rem' }}>
-                  <Link to={`/invoices/${inv.id}`} style={{ fontWeight: '500', color: 'var(--color-primary)' }}>
-                    {inv.invoice_number}
-                  </Link>
-                </td>
-                <td style={{ padding: '0.75rem' }}>
-                  {new Date(inv.invoice_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                </td>
-                <td style={{ padding: '0.75rem' }}>{inv.transaction_type}</td>
-                <td style={{ padding: '0.75rem', textAlign: 'right' }}>{formatAmount(inv.total_amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      
-      {count > pageSize && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.9rem' }}>
-          <span style={{ color: 'var(--color-text-muted)' }}>
-            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, count)} of {count}
-          </span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button className="btn btn-secondary btn-sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Prev</button>
-            <button className="btn btn-secondary btn-sm" disabled={page * pageSize >= count} onClick={() => setPage(p => p + 1)}>Next</button>
-          </div>
+    <div className="cd-card">
+      <div className="cd-card-header">
+        <div className="cd-card-title-group">
+          <FileText size={18} className="cd-card-title-icon" aria-hidden="true" />
+          <span>Invoice History</span>
         </div>
+        <button
+          type="button"
+          className="cd-link-btn"
+          onClick={() => navigate(`/invoices?customer=${customerId}`)}
+        >
+          <span>View in Invoices</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </button>
+      </div>
+
+      {invoices.length === 0 ? (
+        <div className="cd-empty-card" style={{ border: 'none', minHeight: '180px' }}>
+          <div className="cd-empty-icon-box" aria-hidden="true">
+            <FileText size={28} strokeWidth={1.7} />
+          </div>
+          <p className="cd-empty-title">No Invoices Found</p>
+        </div>
+      ) : (
+        <>
+          <div className="cd-table-wrap">
+            <table className="cd-table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th className="cd-col-desktop" style={{ textAlign: 'right' }}>Total</th>
+                  <th aria-label="Open" />
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => (
+                  <tr key={inv.id} onClick={() => navigate(`/invoices/${inv.id}`)}>
+                    <td>
+                      <Link
+                        to={`/invoices/${inv.id}`}
+                        className="cd-inv-ref"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {inv.invoice_number}
+                      </Link>
+                    </td>
+                    <td>{formatShortDate(inv.invoice_date)}</td>
+                    <td>{inv.transaction_type}</td>
+                    <td className="cd-col-desktop" style={{ textAlign: 'right' }}>
+                      {formatINR(inv.total_amount)}
+                    </td>
+                    <td className="cd-inv-chevron">
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {count > pageSize && (
+            <div className="pagination" style={{ justifyContent: 'space-between', marginTop: '14px' }}>
+              <span className="pagination-info">
+                Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, count)} of {count}
+              </span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={page * pageSize >= count}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -140,96 +247,154 @@ function CustomerInvoiceHistory({ customerId }) {
 
 // ── Customer Sale History ──────────────────────────────────────
 function CustomerSaleHistory({ customerId }) {
+  const navigate = useNavigate();
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
-    getSales({ customer: customerId })
-      .then(res => setSales(res.data.results || res.data))
-      .catch(() => setError('Failed to load sales history.'))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setError(null);
+        }
+        return Promise.all([
+          getSales({ customer: customerId }),
+          getCustomerSaleSummary(customerId).catch(() => ({ data: null })),
+        ]);
+      })
+      .then(([salesRes, sumRes]) => {
+        if (cancelled) return;
+        setSales(salesRes.data?.results || (Array.isArray(salesRes.data) ? salesRes.data : []));
+        if (sumRes?.data) setSummary(sumRes.data);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Failed to load sales history.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    getCustomerSaleSummary(customerId)
-      .then(res => setSummary(res.data))
-      .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
   }, [customerId]);
-
-  const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount || 0);
 
   return (
     <div>
-      {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Sales</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{summary?.total_sales || 0}</div>
+      <div className="cd-card">
+        <div className="cd-card-header" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: '14px' }}>
+          <div className="cd-card-title-group">
+            <span className="cd-card-title-icon">
+              <BarsChartIcon size={18} />
+            </span>
+            <span>Sales Summary</span>
+          </div>
+          <button
+            type="button"
+            className="cd-link-btn"
+            onClick={() => navigate(`/sales?customer=${customerId}`)}
+          >
+            <span>View in Sales</span>
+            <ExternalLink size={13} aria-hidden="true" />
+          </button>
         </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Tons Sold</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{Number(summary?.total_tons || 0).toFixed(2)} MT</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Sale Value</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{formatCurrency(summary?.total_sale_value)}</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Including GST</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--color-primary)' }}>{formatCurrency(summary?.total_including_gst)}</div>
+
+        <div className="cd-metrics-grid" style={{ marginBottom: 0 }}>
+          <div className="cd-metric-card">
+            <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+              <ShoppingCart size={17} />
+            </div>
+            <div className="cd-metric-body">
+              <div className="cd-metric-label">Total Sales</div>
+              <div className="cd-metric-value">{summary?.total_sales || 0}</div>
+            </div>
+          </div>
+
+          <div className="cd-metric-card">
+            <div className="cd-metric-icon cd-metric-icon--amber" aria-hidden="true">
+              <Layers size={17} />
+            </div>
+            <div className="cd-metric-body">
+              <div className="cd-metric-label">Total Tons Sold</div>
+              <div className="cd-metric-value">{Number(summary?.total_tons || 0).toFixed(2)} MT</div>
+            </div>
+          </div>
+
+          <div className="cd-metric-card">
+            <div className="cd-metric-icon cd-metric-icon--amber" aria-hidden="true">
+              <IndianRupee size={17} />
+            </div>
+            <div className="cd-metric-body">
+              <div className="cd-metric-label">Total Sale Value</div>
+              <div className="cd-metric-value">{formatINR(summary?.total_sale_value)}</div>
+            </div>
+          </div>
+
+          <div className="cd-metric-card">
+            <div className="cd-metric-icon cd-metric-icon--blue" aria-hidden="true">
+              <FileText size={17} />
+            </div>
+            <div className="cd-metric-body">
+              <div className="cd-metric-label">Total Incl. GST</div>
+              <div className="cd-metric-value cd-metric-value--teal">
+                {formatINR(summary?.total_including_gst)}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Table */}
       {loading ? (
-        <div className="loading-state"><span className="spinner" /> Loading sales...</div>
+        <div className="loading-state">
+          <span className="spinner" /> Loading sales...
+        </div>
       ) : error ? (
         <div className="alert alert-error">{error}</div>
       ) : sales.length === 0 ? (
-        <EmptyState icon={<FileText size={48} />} title="No Sales Recorded" message="This customer does not have any sales records yet." action={
-          <button className="btn btn-primary" onClick={() => navigate('/sales/new')}>Add Sale</button>
-        } />
+        <div className="cd-empty-card">
+          <div className="cd-empty-icon-box" aria-hidden="true">
+            <FileText size={28} strokeWidth={1.7} />
+          </div>
+          <p className="cd-empty-title">No Sales Recorded</p>
+        </div>
       ) : (
-        <div className="table-wrapper" style={{ border: '1px solid var(--color-border)', borderRadius: '6px', backgroundColor: 'var(--color-bg-card)' }}>
-          <table className="table" style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--color-bg-subtle)', textAlign: 'left', borderBottom: '1px solid var(--color-border)' }}>
-                <th style={{ padding: '0.75rem' }}>Date</th>
-                <th style={{ padding: '0.75rem' }}>Order / Sale No.</th>
-                <th style={{ padding: '0.75rem' }}>Truck No.</th>
-                <th style={{ padding: '0.75rem', textAlign: 'right' }}>Tons</th>
-                <th style={{ padding: '0.75rem', textAlign: 'right' }}>Rate</th>
-                <th style={{ padding: '0.75rem', textAlign: 'right' }}>Total Amount</th>
-                <th style={{ padding: '0.75rem' }}>Status</th>
-                <th style={{ padding: '0.75rem' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map(s => (
-                <tr key={s.id} style={{ borderBottom: '1px solid var(--color-border)', opacity: s.is_active ? 1 : 0.6 }}>
-                  <td style={{ padding: '0.75rem', whiteSpace: 'nowrap' }}>
-                    {new Date(s.sale_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                  </td>
-                  <td style={{ padding: '0.75rem' }}>{s.sale_order_no || '—'}</td>
-                  <td style={{ padding: '0.75rem' }}>{s.truck_no || '—'}</td>
-                  <td style={{ padding: '0.75rem', textAlign: 'right', fontWeight: 500 }}>{Number(s.quantity_tons).toLocaleString()} MT</td>
-                  <td style={{ padding: '0.75rem', textAlign: 'right' }}>{formatCurrency(s.rate_per_ton)}</td>
-                  <td style={{ padding: '0.75rem', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(s.total_amount)}</td>
-                  <td style={{ padding: '0.75rem' }}>
-                    <StatusBadge active={s.is_active} activeText="RECORDED" inactiveText="ARCHIVED" />
-                  </td>
-                  <td style={{ padding: '0.75rem' }}>
-                    <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/sales/${s.id}`)}>
-                      View
-                    </button>
-                  </td>
+        <div className="cd-card">
+          <div className="cd-table-wrap">
+            <table className="cd-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Order / Sale No.</th>
+                  <th className="cd-col-desktop">Truck No.</th>
+                  <th style={{ textAlign: 'right' }}>Tons</th>
+                  <th style={{ textAlign: 'right' }}>Total</th>
+                  <th aria-label="Open" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {sales.map((s) => (
+                  <tr
+                    key={s.id}
+                    onClick={() => navigate(`/sales/${s.id}`)}
+                    style={{ opacity: s.is_active ? 1 : 0.6 }}
+                  >
+                    <td>{formatShortDate(s.sale_date)}</td>
+                    <td>{s.sale_order_no || '—'}</td>
+                    <td className="cd-col-desktop">{s.truck_no || '—'}</td>
+                    <td style={{ textAlign: 'right' }}>{Number(s.quantity_tons).toLocaleString()} MT</td>
+                    <td style={{ textAlign: 'right' }}>{formatINR(s.total_amount)}</td>
+                    <td className="cd-inv-chevron">
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -245,199 +410,251 @@ function CustomerLedgerHistory({ customer, onRefresh }) {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedLedgerEntry, setSelectedLedgerEntry] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const loadEntries = useCallback(() => {
-    setLoading(true);
-    ledgerApi.getLedgerEntries({ customer: customer.id, transaction_type: transactionType })
-      .then(res => {
-        setEntries(res.data.results || res.data);
-        setError('');
-      })
-      .catch(() => setError('Failed to load ledger entries.'))
-      .finally(() => setLoading(false));
-  }, [customer.id, transactionType]);
+  const reloadEntries = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    loadEntries();
-  }, [loadEntries]);
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setError('');
+        }
+        return ledgerApi.getLedgerEntries({
+          customer: customer.id,
+          transaction_type: transactionType,
+        });
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setEntries(res.data?.results || (Array.isArray(res.data) ? res.data : []));
+      })
+      .catch(() => {
+        if (!cancelled) setError('Failed to load ledger entries.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-  // Compute stats based on fetched entries
+    return () => {
+      cancelled = true;
+    };
+  }, [customer.id, transactionType, reloadTick]);
+
   const totalOrders = entries.length;
-  const totalTrucks = entries.filter(e => e.truck_no).length;
+  const totalTrucks = entries.filter((e) => e.truck_no).length;
   const totalTons = entries.reduce((acc, curr) => acc + (parseFloat(curr.tons) || 0), 0);
   const totalAmount = entries.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
   const totalReceived = entries.reduce((acc, curr) => acc + (parseFloat(curr.paid_amount) || 0), 0);
-  const stillToReceive = entries.reduce((acc, curr) => acc + (parseFloat(curr.remaining_amount) || 0), 0);
+  const stillToReceive = entries.reduce(
+    (acc, curr) => acc + (parseFloat(curr.remaining_amount) || 0),
+    0
+  );
 
-  const formatAmount = (amt) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amt || 0);
+  const getEntryStatusMeta = (entryStatus) => {
+    const normalized = String(entryStatus || '').toUpperCase();
+    if (normalized === 'PAID') return { label: 'Paid', cls: 'cd-tx-status--paid' };
+    if (normalized === 'PARTIALLY_PAID') return { label: 'Partially Paid', cls: 'cd-tx-status--partial' };
+    if (normalized === 'VOIDED') return { label: 'Voided', cls: 'cd-tx-status--voided' };
+    return { label: normalized.replace(/_/g, ' ') || 'Unpaid', cls: 'cd-tx-status--unpaid' };
+  };
 
   return (
     <div>
-      {/* Filters */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-        <button className={`btn ${transactionType === 'RECEIVABLE' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTransactionType('RECEIVABLE')}>
+      <div className="cd-ledger-toggle" role="tablist" aria-label="Ledger direction">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={transactionType === 'RECEIVABLE'}
+          className={`cd-ledger-pill${transactionType === 'RECEIVABLE' ? ' active' : ''}`}
+          onClick={() => setTransactionType('RECEIVABLE')}
+        >
           To Receive
         </button>
-        <button className={`btn ${transactionType === 'PAYABLE' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTransactionType('PAYABLE')}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={transactionType === 'PAYABLE'}
+          className={`cd-ledger-pill${transactionType === 'PAYABLE' ? ' active' : ''}`}
+          onClick={() => setTransactionType('PAYABLE')}
+        >
           To Pay
         </button>
       </div>
 
-      {/* Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Orders / Trucks</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{totalOrders} / {totalTrucks}</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Tons</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{totalTons.toFixed(2)} MTS</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total Amount</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{formatAmount(totalAmount)}</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0 }}>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Total {transactionType === 'RECEIVABLE' ? 'Received' : 'Paid'}</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--color-success)' }}>{formatAmount(totalReceived)}</div>
-        </div>
-        <div className="card" style={{ padding: '1rem', margin: 0, border: stillToReceive > 0 ? '1px solid var(--color-danger)' : undefined }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Remaining</div>
+      <div className="cd-metrics-grid cd-metrics-grid--4up">
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+            <Truck size={17} />
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 600, color: stillToReceive > 0 ? 'var(--color-danger)' : 'var(--color-text)' }}>
-            {formatAmount(stillToReceive)}
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Orders / Trucks</div>
+            <div className="cd-metric-value">
+              {totalOrders} / {totalTrucks}
+            </div>
+          </div>
+        </div>
+
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+            <Layers size={17} />
+          </div>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Total Tons</div>
+            <div className="cd-metric-value">{totalTons.toFixed(2)} MTS</div>
+          </div>
+        </div>
+
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+            <Wallet size={17} />
+          </div>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Total Amount</div>
+            <div className="cd-metric-value">{formatINR(totalAmount)}</div>
+          </div>
+        </div>
+
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--green" aria-hidden="true">
+            <IndianRupee size={17} />
+          </div>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">
+              {transactionType === 'RECEIVABLE' ? 'Total Received' : 'Total Paid'}
+            </div>
+            <div className="cd-metric-value cd-metric-value--green">
+              {formatINR(totalReceived)}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Action Row */}
+      <div
+        className={`cd-remaining-banner${stillToReceive <= 0 ? ' cd-remaining-banner--clear' : ''}`}
+      >
+        <div
+          className={`cd-metric-icon ${stillToReceive > 0 ? 'cd-metric-icon--danger' : 'cd-metric-icon--teal'}`}
+          aria-hidden="true"
+        >
+          <Hourglass size={17} />
+        </div>
+        <div className="cd-metric-body">
+          <div className="cd-metric-label">Remaining</div>
+          <div
+            className={`cd-metric-value${stillToReceive > 0 ? ' cd-metric-value--danger' : ''}`}
+          >
+            {formatINR(stillToReceive)}
+          </div>
+        </div>
+      </div>
+
       {stillToReceive > 0 && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <button className="btn btn-primary" onClick={() => {
-            const oldestUnpaid = entries.find(e => e.status !== 'PAID');
+        <button
+          type="button"
+          className="cd-record-cta"
+          onClick={() => {
+            const oldestUnpaid = entries.find((e) => e.status !== 'PAID' && e.status !== 'VOIDED') ||
+              entries.find((e) => e.status !== 'PAID');
             if (oldestUnpaid) {
               setSelectedLedgerEntry(oldestUnpaid);
               setIsPaymentModalOpen(true);
             }
-          }}>
-            Record Payment for Oldest Unpaid
-          </button>
-        </div>
+          }}
+        >
+          <CreditCard size={17} aria-hidden="true" />
+          <span>Record Payment for Oldest Unpaid</span>
+        </button>
       )}
 
-      {/* Table */}
       {loading ? (
-        <div className="loading-state"><span className="spinner" /> Loading entries...</div>
+        <div className="loading-state">
+          <span className="spinner" /> Loading entries...
+        </div>
       ) : error ? (
         <div className="alert alert-error">{error}</div>
       ) : entries.length === 0 ? (
-        <EmptyState icon={<FileText size={48} />} title="No Ledger Entries" message={`This customer does not have any ${transactionType === 'RECEIVABLE' ? 'Money to Receive' : 'Money to Pay'} transactions yet.`} />
-      ) : (
-        <>
-          <div className="desktop-only table-wrapper" style={{ border: '1px solid var(--color-border)', borderRadius: '6px', backgroundColor: 'var(--color-bg-card)' }}>
-            <table className="table" style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr style={{ backgroundColor: 'var(--color-bg-subtle)', textAlign: 'left', borderBottom: '1px solid var(--color-border)' }}>
-                  <th style={{ padding: '0.75rem' }}>Date</th>
-                  <th style={{ padding: '0.75rem' }}>Order No.</th>
-                  <th style={{ padding: '0.75rem' }}>Serial No.</th>
-                  <th style={{ padding: '0.75rem' }}>Truck No.</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'right' }}>Tons</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'right' }}>Amount</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'right' }}>Paid</th>
-                  <th style={{ padding: '0.75rem', textAlign: 'right' }}>Remaining</th>
-                  <th style={{ padding: '0.75rem' }}>Status</th>
-                  <th style={{ padding: '0.75rem' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map(entry => (
-                  <tr key={entry.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    <td style={{ padding: '0.75rem', whiteSpace: 'nowrap' }}>
-                      {new Date(entry.entry_date || entry.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>{entry.sale_order_no || entry.purchase_order_no || '—'}</td>
-                    <td style={{ padding: '0.75rem' }}>{entry.serial_no || '—'}</td>
-                    <td style={{ padding: '0.75rem' }}>{entry.truck_no || '—'}</td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right' }}>{entry.tons ? `${parseFloat(entry.tons).toFixed(2)}` : '—'}</td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right' }}>{formatAmount(entry.amount)}</td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right', color: 'var(--color-success)' }}>{formatAmount(entry.paid_amount)}</td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right', color: entry.remaining_amount > 0 ? 'var(--color-danger)' : 'var(--color-text)' }}>{formatAmount(entry.remaining_amount)}</td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <span style={{
-                        display: 'inline-block', padding: '0.125rem 0.375rem', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 600,
-                        backgroundColor: entry.status === 'PAID' ? 'var(--color-success)' : entry.status === 'PARTIALLY_PAID' ? 'var(--color-warning)' : 'var(--color-danger)', color: 'white'
-                      }}>
-                        {entry.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => {
-                        setSelectedLedgerEntry(entry);
-                        setIsDetailsModalOpen(true);
-                      }}>
-                        View Details
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="cd-empty-card">
+          <div className="cd-empty-icon-box" aria-hidden="true">
+            <FileText size={28} strokeWidth={1.7} />
           </div>
+          <p className="cd-empty-title">No Ledger Entries</p>
+        </div>
+      ) : (
+        <div className="cd-tx-list">
+          {entries.map((entry) => {
+            const statusMeta = getEntryStatusMeta(entry.status);
+            const remainingAmt = parseFloat(entry.remaining_amount) || 0;
 
-          {/* Mobile Card List */}
-          <div className="mobile-card-list">
-            {entries.map(entry => (
-              <div 
-                key={entry.id} 
-                className="mobile-card-item"
+            return (
+              <div
+                key={entry.id}
+                className="cd-tx-card"
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   setSelectedLedgerEntry(entry);
                   setIsDetailsModalOpen(true);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedLedgerEntry(entry);
+                    setIsDetailsModalOpen(true);
+                  }
+                }}
               >
-                <div className="mobile-card-header">
-                  <div className="mobile-card-title">
-                    {entry.sale_order_no || entry.purchase_order_no || `Ref #${entry.id}`}
-                  </div>
-                  <span style={{
-                    display: 'inline-block', padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 600,
-                    backgroundColor: entry.status === 'PAID' ? 'var(--color-success)' : entry.status === 'PARTIALLY_PAID' ? 'var(--color-warning)' : 'var(--color-danger)', color: 'white'
-                  }}>
-                    {entry.status.replace('_', ' ')}
+                <div className="cd-tx-top">
+                  <span className="cd-tx-ref">
+                    {entry.sale_order_no ||
+                      entry.purchase_order_no ||
+                      entry.reference ||
+                      `Ref #${entry.id}`}
                   </span>
+                  <span className={`cd-tx-status ${statusMeta.cls}`}>{statusMeta.label}</span>
                 </div>
 
-                <div className="mobile-card-row">
-                  <span className="mobile-card-subtitle">
-                    {new Date(entry.entry_date || entry.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                <div className="cd-tx-meta">
+                  <span className="cd-tx-date">
+                    <Calendar size={13} aria-hidden="true" />
+                    <span>{formatLongDate(entry.entry_date || entry.created_at)}</span>
                   </span>
                   {entry.truck_no && (
-                    <span className="mobile-card-badge">Truck: {entry.truck_no}</span>
+                    <span className="cd-tx-truck">
+                      <Truck size={12} aria-hidden="true" />
+                      <span>Truck: {entry.truck_no}</span>
+                    </span>
                   )}
                 </div>
 
-                <div className="mobile-card-row" style={{ marginTop: '6px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Amount</span>
-                    <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>{formatAmount(entry.amount)}</span>
+                <div className="cd-tx-amounts">
+                  <div className="cd-tx-amt-col">
+                    <span className="cd-tx-amt-label">Amount</span>
+                    <span className="cd-tx-amt-val">{formatINR(entry.amount)}</span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Remaining</span>
-                    <span style={{ fontWeight: 600, fontSize: '0.9rem', color: entry.remaining_amount > 0 ? 'var(--color-danger)' : 'var(--color-success)' }}>
-                      {formatAmount(entry.remaining_amount)}
+                  <div className="cd-tx-amt-col cd-tx-amt-col--right">
+                    <span className="cd-tx-amt-label">Remaining</span>
+                    <span
+                      className={`cd-tx-amt-val ${
+                        remainingAmt > 0 ? 'cd-tx-amt-val--danger' : 'cd-tx-amt-val--green'
+                      }`}
+                    >
+                      {formatINR(entry.remaining_amount)}
                     </span>
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
 
       {selectedLedgerEntry && (
-        <RecordPaymentModal 
+        <RecordPaymentModal
           isOpen={isPaymentModalOpen}
           onClose={() => {
             setIsPaymentModalOpen(false);
@@ -448,7 +665,7 @@ function CustomerLedgerHistory({ customer, onRefresh }) {
             setIsPaymentModalOpen(false);
             setSelectedLedgerEntry(null);
             onRefresh();
-            loadEntries();
+            reloadEntries();
           }}
         />
       )}
@@ -460,7 +677,7 @@ function CustomerLedgerHistory({ customer, onRefresh }) {
             setIsDetailsModalOpen(false);
             setSelectedLedgerEntry(null);
             onRefresh();
-            loadEntries();
+            reloadEntries();
           }}
           ledgerEntry={selectedLedgerEntry}
           onRecordPaymentClick={() => {
@@ -469,7 +686,7 @@ function CustomerLedgerHistory({ customer, onRefresh }) {
           }}
           onUpdate={() => {
             onRefresh();
-            loadEntries();
+            reloadEntries();
           }}
         />
       )}
@@ -483,97 +700,145 @@ function CustomerOverviewSummary({ customer }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    // Fetch all for accurate totals. In production with thousands of entries, this would be a backend aggregation.
-    ledgerApi.getLedgerEntries({ customer: customer.id })
-      .then(res => setEntries(res.data.results || res.data))
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoading(true);
+        return ledgerApi.getLedgerEntries({ customer: customer.id });
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setEntries(res.data?.results || (Array.isArray(res.data) ? res.data : []));
+        }
+      })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [customer.id]);
 
-  if (loading) return <div className="loading-state"><span className="spinner" /> Loading summary...</div>;
+  if (loading) {
+    return (
+      <div className="loading-state">
+        <span className="spinner" /> Loading summary...
+      </div>
+    );
+  }
 
   const totalOrders = entries.length;
-  const totalTrucks = entries.filter(e => e.truck_no).length;
+  const totalTrucks = entries.filter((e) => e.truck_no).length;
   const totalTons = entries.reduce((acc, curr) => acc + (parseFloat(curr.tons) || 0), 0);
-  
-  const toReceive = entries.filter(e => e.transaction_type === 'RECEIVABLE');
-  const toPay = entries.filter(e => e.transaction_type === 'PAYABLE');
 
+  const toReceive = entries.filter((e) => e.transaction_type === 'RECEIVABLE');
   const totalInvoiced = toReceive.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
-  const stillToReceive = toReceive.reduce((acc, curr) => acc + (parseFloat(curr.remaining_amount) || 0), 0);
-  
-  const stillToPay = toPay.reduce((acc, curr) => acc + (parseFloat(curr.remaining_amount) || 0), 0);
-
-  const formatAmount = (amt) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amt || 0);
+  const stillToReceive = toReceive.reduce(
+    (acc, curr) => acc + (parseFloat(curr.remaining_amount) || 0),
+    0
+  );
 
   const recentActivity = [...entries]
     .sort((a, b) => new Date(b.entry_date || b.created_at) - new Date(a.entry_date || a.created_at))
     .slice(0, 5);
 
   return (
-    <div className="card-grid" style={{ marginTop: '1.25rem' }}>
-      <div className="card" style={{ margin: 0 }}>
-        <div className="card-title">Customer Summary</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Total Orders</span>
-            <span style={{ fontWeight: 600 }}>{totalOrders}</span>
+    <>
+      <div className="cd-metrics-grid cd-metrics-grid--4up">
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+            <Truck size={17} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Total Trucks</span>
-            <span style={{ fontWeight: 600 }}>{totalTrucks}</span>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Orders / Trucks</div>
+            <div className="cd-metric-value">
+              {totalOrders} / {totalTrucks}
+            </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Total Tons</span>
-            <span style={{ fontWeight: 600 }}>{totalTons.toFixed(2)} MTS</span>
+        </div>
+
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--teal" aria-hidden="true">
+            <Layers size={17} />
           </div>
-          <hr style={{ border: 'none', borderTop: '1px solid var(--color-border)' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Total Amount</span>
-            <span style={{ fontWeight: 600 }}>{formatAmount(totalInvoiced)}</span>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Total Tons</div>
+            <div className="cd-metric-value">{totalTons.toFixed(2)} MTS</div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Still To Receive</span>
-            <span style={{ fontWeight: 600, color: 'var(--color-danger)' }}>{formatAmount(stillToReceive)}</span>
+        </div>
+
+        <div className="cd-metric-card">
+          <div className="cd-metric-icon cd-metric-icon--amber" aria-hidden="true">
+            <Wallet size={17} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--color-text-muted)' }}>Still To Pay</span>
-            <span style={{ fontWeight: 600, color: 'var(--color-warning)' }}>{formatAmount(stillToPay)}</span>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Total Amount</div>
+            <div className="cd-metric-value">{formatINR(totalInvoiced)}</div>
+          </div>
+        </div>
+
+        <div className="cd-metric-card">
+          <div
+            className={`cd-metric-icon ${stillToReceive > 0 ? 'cd-metric-icon--danger' : 'cd-metric-icon--teal'}`}
+            aria-hidden="true"
+          >
+            <IndianRupee size={17} />
+          </div>
+          <div className="cd-metric-body">
+            <div className="cd-metric-label">Remaining</div>
+            <div
+              className={`cd-metric-value${stillToReceive > 0 ? ' cd-metric-value--danger' : ''}`}
+            >
+              {formatINR(stillToReceive)}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="card" style={{ margin: 0 }}>
-        <div className="card-title">Recent Activity</div>
-        {recentActivity.length === 0 ? (
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>No recent activity.</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {recentActivity.map(entry => (
-              <div key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
-                <div>
-                  <div style={{ fontWeight: 500, fontSize: '0.875rem' }}>
-                    {entry.transaction_type === 'RECEIVABLE' ? 'To Receive' : 'To Pay'} - {entry.sale_order_no || entry.purchase_order_no || entry.reference || 'Entry'}
+      {recentActivity.length > 0 && (
+        <div className="cd-card">
+          <div className="cd-card-header">
+            <div className="cd-card-title-group">
+              <FileText size={17} className="cd-card-title-icon" aria-hidden="true" />
+              <span>Recent Activity</span>
+            </div>
+          </div>
+          <div className="cd-activity-list">
+            {recentActivity.map((entry) => (
+              <div key={entry.id} className="cd-activity-row">
+                <div className="cd-activity-main">
+                  <div className="cd-activity-title">
+                    {entry.transaction_type === 'RECEIVABLE' ? 'To Receive' : 'To Pay'} —{' '}
+                    {entry.sale_order_no || entry.purchase_order_no || entry.reference || 'Entry'}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                    {entry.truck_no ? `Truck ${entry.truck_no}` : (entry.tons ? `${entry.tons} MTS` : 'No details')}
+                  <div className="cd-activity-sub">
+                    {entry.truck_no
+                      ? `Truck ${entry.truck_no}`
+                      : entry.tons
+                        ? `${entry.tons} MTS`
+                        : 'Entry'}
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.875rem', color: entry.transaction_type === 'RECEIVABLE' ? 'var(--color-success)' : 'var(--color-text)' }}>
-                    {formatAmount(entry.amount)}
+                <div className="cd-activity-right">
+                  <div
+                    className={`cd-activity-amt${
+                      entry.transaction_type === 'RECEIVABLE' ? ' cd-activity-amt--green' : ''
+                    }`}
+                  >
+                    {formatINR(entry.amount)}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                    {new Date(entry.entry_date || entry.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  <div className="cd-activity-date">
+                    {formatLongDate(entry.entry_date || entry.created_at)}
                   </div>
                 </div>
               </div>
             ))}
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -604,7 +869,7 @@ function CustomerForm() {
   const [alert, setAlert] = useState(null);
 
   const [verifyingGst, setVerifyingGst] = useState(false);
-  const [gstVerifyMsg, setGstVerifyMsg] = useState(null); // { type: 'success'|'error', text: '...' }
+  const [gstVerifyMsg, setGstVerifyMsg] = useState(null);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -615,9 +880,21 @@ function CustomerForm() {
       const code = getStateCode(val);
       setForm((p) => ({ ...p, state: val, state_code: code }));
     } else if (name === 'gst_registered') {
-      setForm((p) => ({ ...p, gst_registered: val, gstin: val ? p.gstin : '', aadhaar_no: !val ? p.aadhaar_no : '' }));
+      setForm((p) => ({
+        ...p,
+        gst_registered: val,
+        gstin: val ? p.gstin : '',
+        aadhaar_no: !val ? p.aadhaar_no : '',
+      }));
     } else if (name === 'gstin') {
-      setForm((p) => ({ ...p, gstin: val, gst_verified: false, gst_status: '', gst_legal_name: '', gst_trade_name: '' }));
+      setForm((p) => ({
+        ...p,
+        gstin: val,
+        gst_verified: false,
+        gst_status: '',
+        gst_legal_name: '',
+        gst_trade_name: '',
+      }));
       setGstVerifyMsg(null);
     } else {
       setForm((p) => ({ ...p, [name]: val }));
@@ -626,7 +903,7 @@ function CustomerForm() {
   };
 
   const handleVerifyGSTIN = async () => {
-    let cleanGstin = (form.gstin || '').trim().toUpperCase();
+    const cleanGstin = (form.gstin || '').trim().toUpperCase();
     if (!cleanGstin) {
       setGstVerifyMsg({ type: 'error', text: 'Please enter a GSTIN first.' });
       return;
@@ -689,7 +966,6 @@ function CustomerForm() {
 
     const payload = { ...form };
 
-    // Aadhaar frontend validation for unregistered
     if (!payload.gst_registered) {
       const cleanedAadhaar = (payload.aadhaar_no || '').replace(/\s/g, '');
       if (!/^\d{12}$/.test(cleanedAadhaar)) {
@@ -983,36 +1259,52 @@ function CustomerDetail({ id }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [alert, setAlert] = useState(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
-  
+  const [reloadTick, setReloadTick] = useState(0);
+
   const [verifyingGst, setVerifyingGst] = useState(false);
   const [gstVerifyMsg, setGstVerifyMsg] = useState(null);
 
-  const loadCustomer = () => {
-    setLoading(true);
-    getCustomer(id)
+  const refreshCustomer = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoading(true);
+        return getCustomer(id);
+      })
       .then((res) => {
+        if (cancelled) return;
         setCustomer(res.data);
         setForm({
-          name:       res.data.name       ?? '',
+          name: res.data.name ?? '',
           party_type: res.data.party_type ?? 'CUSTOMER',
-          address:    res.data.address    ?? '',
+          address: res.data.address ?? '',
           gst_registered: res.data.gst_registered ?? false,
-          gstin:      res.data.gstin      ?? '',
+          gstin: res.data.gstin ?? '',
           gst_verified: res.data.gst_verified ?? false,
           gst_status: res.data.gst_status ?? '',
           gst_legal_name: res.data.gst_legal_name ?? '',
           gst_trade_name: res.data.gst_trade_name ?? '',
           aadhaar_no: res.data.aadhaar_no ?? '',
-          state:      res.data.state      ?? '',
+          state: res.data.state ?? '',
           state_code: res.data.state_code ?? '',
-          phone:      res.data.phone      ?? '',
+          phone: res.data.phone ?? '',
         });
       })
-      .catch(() => setAlert({ type: 'error', message: 'Customer not found.' }))
-      .finally(() => setLoading(false));
-  };
+      .catch(() => {
+        if (!cancelled) setAlert({ type: 'error', message: 'Customer not found.' });
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-  useEffect(() => { loadCustomer(); }, [id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reloadTick]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -1023,7 +1315,12 @@ function CustomerDetail({ id }) {
       const code = getStateCode(val);
       setForm((p) => ({ ...p, state: val, state_code: code }));
     } else if (name === 'gst_registered') {
-      setForm((p) => ({ ...p, gst_registered: val, gstin: val ? p.gstin : '', aadhaar_no: !val ? p.aadhaar_no : '' }));
+      setForm((p) => ({
+        ...p,
+        gst_registered: val,
+        gstin: val ? p.gstin : '',
+        aadhaar_no: !val ? p.aadhaar_no : '',
+      }));
     } else {
       setForm((p) => ({ ...p, [name]: val }));
     }
@@ -1032,7 +1329,7 @@ function CustomerDetail({ id }) {
   };
 
   const handleVerifyGSTIN = async () => {
-    let cleanGstin = (form.gstin || '').trim().toUpperCase();
+    const cleanGstin = (form.gstin || '').trim().toUpperCase();
     if (!cleanGstin) {
       setGstVerifyMsg({ type: 'error', text: 'Please enter a GSTIN first.' });
       return;
@@ -1052,32 +1349,32 @@ function CustomerDetail({ id }) {
         const newName = result.trade_name || result.legal_name || form.name;
         const newAddress = result.address || form.address;
         const newState = result.state || form.state;
-        
+
         let newStateCode = form.state_code;
         if (result.state) {
-           newStateCode = getStateCode(result.state) || form.state_code;
+          newStateCode = getStateCode(result.state) || form.state_code;
         }
 
-        setForm(p => ({
+        setForm((p) => ({
           ...p,
           gstin: cleanGstin,
           name: newName,
           address: newAddress,
           state: newState,
-          state_code: newStateCode
+          state_code: newStateCode,
         }));
-        
-        setGstVerifyMsg({ 
-          type: 'success', 
-          text: `✓ GSTIN Verified${result.status ? ` (Status: ${result.status})` : ''}` 
+
+        setGstVerifyMsg({
+          type: 'success',
+          text: `✓ GSTIN Verified${result.status ? ` (Status: ${result.status})` : ''}`,
         });
       } else {
         setGstVerifyMsg({ type: 'error', text: `❌ ${data.error || 'Failed to verify GSTIN.'}` });
       }
-    } catch (err) {
-      setGstVerifyMsg({ 
-        type: 'error', 
-        text: `⚠️ GST verification service is temporarily unavailable. Please try again.` 
+    } catch {
+      setGstVerifyMsg({
+        type: 'error',
+        text: '⚠️ GST verification service is temporarily unavailable. Please try again.',
       });
     } finally {
       setVerifyingGst(false);
@@ -1090,7 +1387,7 @@ function CustomerDetail({ id }) {
     setAlert(null);
 
     const payload = { ...form };
-    
+
     if (!payload.gst_registered) {
       const cleanedAadhaar = (payload.aadhaar_no || '').replace(/\s/g, '');
       if (!/^\d{12}$/.test(cleanedAadhaar)) {
@@ -1152,61 +1449,133 @@ function CustomerDetail({ id }) {
     }
   };
 
-  if (loading) return (
-    <div className="page-content">
-      <div className="loading-state"><div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />Loading…</div>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="page-content cd-page">
+        <div className="loading-state">
+          <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
+          Loading…
+        </div>
+      </div>
+    );
+  }
 
-  if (!customer && !loading) return (
-    <div className="page-content">
-      <div className="alert alert-error">Customer not found.</div>
-      <button className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }} onClick={() => navigate('/customers')}><ArrowLeft size={16} /> Back to Customers</button>
-    </div>
-  );
+  if (!customer) {
+    return (
+      <div className="page-content cd-page">
+        <div className="alert alert-error">Customer not found.</div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => navigate('/customers')}
+        >
+          <ArrowLeft size={16} /> Back to Customers
+        </button>
+      </div>
+    );
+  }
+
+  const infoRows = [
+    { label: 'Name', value: customer.name },
+    { label: 'GST Status', value: customer.gst_registered ? 'GST Registered' : 'Unregistered' },
+    { label: 'GSTIN', value: customer.gst_registered ? customer.gstin || '—' : 'Not Applicable' },
+    {
+      label: 'Aadhaar No.',
+      value: customer.gst_registered
+        ? 'Not Applicable'
+        : customer.aadhaar_no
+          ? `XXXX XXXX ${customer.aadhaar_no.slice(-4)}`
+          : 'Not provided',
+    },
+    {
+      label: 'Phone',
+      value: customer.phone ? (
+        <a href={`tel:${customer.phone}`} className="cd-info-phone-link">
+          {customer.phone}
+        </a>
+      ) : (
+        '—'
+      ),
+    },
+    { label: 'State', value: customer.state || '—' },
+    {
+      label: 'Address',
+      value: customer.address ? (
+        <span className="cd-info-value--address">
+          <MapPin size={14} className="cd-info-addr-icon" aria-hidden="true" />
+          <span>{customer.address}</span>
+        </span>
+      ) : (
+        '—'
+      ),
+    },
+  ];
 
   return (
-    <div className="page-content">
-      {/* Header */}
-      <div className="page-header" style={{ alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', flex: 1, minWidth: 0 }}>
-          <button className="btn btn-secondary btn-sm" style={{ padding: '0 10px', height: '36px', minHeight: '36px', flexShrink: 0, marginTop: '2px' }} onClick={() => navigate('/customers')}>
-            <ArrowLeft size={16} />
+    <div className="page-content cd-page">
+      {/* Common Header across all 4 tabs: ONLY Back + Customer Name + Customer Since + Edit */}
+      <div className="cd-header">
+        <div className="cd-header-left">
+          <button
+            type="button"
+            className="cd-back-btn"
+            aria-label="Back to customers"
+            onClick={() => navigate('/customers')}
+          >
+            <ArrowLeft size={18} />
           </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <h1 className="page-title">{customer.name}</h1>
-              <StatusBadge isActive={customer.is_active} />
-            </div>
-            <p className="page-subtitle">
-              Customer since {new Date(customer.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
-            </p>
+          <div className="cd-title-block">
+            <h1 className="cd-name">{customer.name}</h1>
+            <p className="cd-since">Customer since {formatLongDate(customer.created_at)}</p>
           </div>
         </div>
+
         {!editing && (
-          <button className="btn btn-secondary btn-sm" id="edit-customer-btn" onClick={() => { setEditing(true); setAlert(null); }} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', height: '36px', minHeight: '36px', flexShrink: 0 }}>
-            <Edit2 size={15} /> Edit
+          <button
+            type="button"
+            className="cd-edit-btn"
+            id="edit-customer-btn"
+            onClick={() => {
+              setEditing(true);
+              setAlert(null);
+            }}
+          >
+            <Edit2 size={14} aria-hidden="true" />
+            <span>Edit</span>
           </button>
         )}
       </div>
 
       {alert && (
-        <div className={`alert alert-${alert.type}`}>
+        <div className={`alert alert-${alert.type}`} role="alert">
           {alert.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
           <span>{alert.message}</span>
         </div>
       )}
 
-      {/* View / Edit */}
       {editing ? (
         <form onSubmit={handleSave} noValidate>
-          <div className="card">
-            <div className="card-title">Edit Customer</div>
+          <div className="cform-card">
+            <div className="cform-card-header">
+              <User size={18} className="cform-card-header-icon" aria-hidden="true" />
+              <span>Edit Customer</span>
+            </div>
+
             <div className="form-grid">
-              <FormField label="Customer Name" name="name" id="edit_name" required value={form.name} onChange={handleChange} error={errors.name} />
-              
+              <FormField
+                label="Customer Name"
+                name="name"
+                id="edit_name"
+                required
+                value={form.name}
+                onChange={handleChange}
+                error={errors.name}
+              />
+
               <div className="form-field">
-                <label htmlFor="edit_party_type">Party Type *</label>
+                <label className="form-label" htmlFor="edit_party_type">
+                  Party Type <span className="required">*</span>
+                </label>
                 <select
                   id="edit_party_type"
                   name="party_type"
@@ -1224,26 +1593,42 @@ function CustomerDetail({ id }) {
               </div>
 
               <div className="form-field span-2">
-                <label>GST Registration *</label>
-                <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'normal' }}>
-                    <input type="radio" name="gst_registered" value="true" checked={form.gst_registered === true} onChange={handleChange} />
-                    GST Registered
+                <span className="form-label">
+                  GST Registration <span className="required">*</span>
+                </span>
+                <div className="cform-radio-group" role="radiogroup" aria-label="GST Registration">
+                  <label className="cform-radio-label">
+                    <input
+                      type="radio"
+                      name="gst_registered"
+                      value="true"
+                      className="cform-radio-input"
+                      checked={form.gst_registered === true}
+                      onChange={handleChange}
+                    />
+                    <span>GST Registered</span>
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'normal' }}>
-                    <input type="radio" name="gst_registered" value="false" checked={form.gst_registered === false} onChange={handleChange} />
-                    Unregistered
+                  <label className="cform-radio-label">
+                    <input
+                      type="radio"
+                      name="gst_registered"
+                      value="false"
+                      className="cform-radio-input"
+                      checked={form.gst_registered === false}
+                      onChange={handleChange}
+                    />
+                    <span>Unregistered</span>
                   </label>
                 </div>
               </div>
 
               {form.gst_registered ? (
                 <div className="form-field">
-                  <label htmlFor="edit_gstin">
+                  <label className="form-label" htmlFor="edit_gstin">
                     GSTIN <span className="required">*</span>
                   </label>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div className="cform-gstin-row">
+                    <div className="cform-gstin-input-col">
                       <input
                         type="text"
                         id="edit_gstin"
@@ -1255,18 +1640,14 @@ function CustomerDetail({ id }) {
                       />
                       {errors.gstin && <p className="form-error">{errors.gstin}</p>}
                       {gstVerifyMsg && (
-                        <p style={{ 
-                          marginTop: '0.25rem', 
-                          fontSize: '0.85rem', 
-                          color: gstVerifyMsg.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)'
-                        }}>
+                        <p className={`cform-verify-msg cform-verify-msg--${gstVerifyMsg.type}`}>
                           {gstVerifyMsg.text}
                         </p>
                       )}
                     </div>
-                    <button 
-                      type="button" 
-                      className="btn btn-secondary" 
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
                       onClick={handleVerifyGSTIN}
                       disabled={verifyingGst}
                       style={{ whiteSpace: 'nowrap' }}
@@ -1276,13 +1657,33 @@ function CustomerDetail({ id }) {
                   </div>
                 </div>
               ) : (
-                <FormField label="Aadhaar Number" name="aadhaar_no" id="edit_aadhaar" required
-                  value={form.aadhaar_no} onChange={handleChange} error={errors.aadhaar_no}
-                  placeholder="e.g. 1234 5678 9012" maxLength={14} />
+                <FormField
+                  label="Aadhaar Number"
+                  name="aadhaar_no"
+                  id="edit_aadhaar"
+                  required
+                  value={form.aadhaar_no}
+                  onChange={handleChange}
+                  error={errors.aadhaar_no}
+                  placeholder="e.g. 1234 5678 9012"
+                  maxLength={14}
+                />
               )}
-              <FormField label="Phone" name="phone" id="edit_phone" type="tel" value={form.phone} onChange={handleChange} error={errors.phone} />
+
+              <FormField
+                label="Phone"
+                name="phone"
+                id="edit_phone"
+                type="tel"
+                value={form.phone}
+                onChange={handleChange}
+                error={errors.phone}
+              />
+
               <div className="form-field">
-                <label htmlFor="edit_state">State</label>
+                <label className="form-label" htmlFor="edit_state">
+                  State
+                </label>
                 <select
                   id="edit_state"
                   name="state"
@@ -1290,7 +1691,7 @@ function CustomerDetail({ id }) {
                   onChange={handleChange}
                   className={`form-control ${errors.state ? 'error' : ''}`}
                 >
-                  <option value="">-- Select State --</option>
+                  <option value="">Select State</option>
                   {INDIAN_STATES.map((s) => (
                     <option key={s.code} value={s.name}>
                       {s.name}
@@ -1299,140 +1700,164 @@ function CustomerDetail({ id }) {
                 </select>
                 {errors.state && <div className="error-msg">{errors.state}</div>}
               </div>
-              <FormField label="State Code" name="state_code" id="edit_state_code" value={form.state_code} readOnly help="Derived automatically" />
+
+              <FormField
+                label="State Code"
+                name="state_code"
+                id="edit_state_code"
+                value={form.state_code}
+                readOnly
+              />
+
               <div className="form-field span-2">
-                <FormField label="Address" name="address" id="edit_address" as="textarea" value={form.address} onChange={handleChange} error={errors.address} />
+                <FormField
+                  label="Address"
+                  name="address"
+                  id="edit_address"
+                  as="textarea"
+                  value={form.address}
+                  onChange={handleChange}
+                  error={errors.address}
+                />
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => { setEditing(false); setErrors({}); setAlert(null); setGstVerifyMsg(null); }}>
+
+          <div className="cform-actions">
+            <button
+              type="button"
+              className="cform-btn-cancel"
+              onClick={() => {
+                setEditing(false);
+                setErrors({});
+                setAlert(null);
+                setGstVerifyMsg(null);
+              }}
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary" disabled={saving} id="save-edit-customer-btn">
-              {saving ? <><span className="spinner" /> Saving…</> : <><Save size={16} /> Save Changes</>}
+            <button
+              type="submit"
+              className="cform-btn-save"
+              disabled={saving}
+              id="save-edit-customer-btn"
+            >
+              {saving ? (
+                <><span className="spinner" /> Saving…</>
+              ) : (
+                <><Save size={16} /> Save Changes</>
+              )}
             </button>
           </div>
         </form>
       ) : (
         <>
-          <div className="tab-bar-scroll" style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--color-border)', marginBottom: '1.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap' }}>
-            {['overview', 'sales', 'invoices', 'ledger'].map(tab => (
+          <div className="cd-tabs" role="tablist" aria-label="Customer sections">
+            {[
+              { key: 'overview', label: 'Overview' },
+              { key: 'sales', label: 'Sales' },
+              { key: 'invoices', label: 'Invoices' },
+              { key: 'ledger', label: 'Ledger' },
+            ].map((tab) => (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                style={{
-                  padding: '0.75rem 1rem',
-                  borderBottom: activeTab === tab ? '2px solid var(--color-primary)' : '2px solid transparent',
-                  color: activeTab === tab ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                  fontWeight: activeTab === tab ? 600 : 400,
-                  backgroundColor: 'transparent',
-                  cursor: 'pointer'
-                }}
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                className={`cd-tab-btn${activeTab === tab.key ? ' active' : ''}`}
+                onClick={() => setActiveTab(tab.key)}
               >
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {tab.label}
               </button>
             ))}
           </div>
 
           {activeTab === 'overview' && (
             <>
-              <div className="card">
-                <div className="card-title">Customer Information</div>
-                {[
-                  ['Name', customer.name],
-                  ['Status', <StatusBadge active={customer.is_active} />],
-                  ['GST Status', customer.gst_registered ? 'GST Registered' : 'Unregistered'],
-                  ['GSTIN', customer.gst_registered ? customer.gstin : 'Not Applicable'],
-                  ['Aadhaar Number', customer.gst_registered ? 'Not Applicable' : (customer.aadhaar_no ? `XXXX XXXX ${customer.aadhaar_no.slice(-4)}` : 'Not provided')],
-                  ['Phone', customer.phone || '—'],
-                  ['State', customer.state || '—'],
-                  ['State Code', customer.state_code || '—'],
-                  ['Address', customer.address || '—'],
-                ].map(([label, value]) => (
-                  <div className="detail-row" key={label}>
-                    <span className="detail-label">{label}</span>
-                    <span className={`detail-value${!value ? ' muted' : ''}`}>
-                      {value || 'Not provided'}
-                    </span>
+              <div className="cd-card">
+                <div className="cd-card-header">
+                  <div className="cd-card-title-group">
+                    <User size={17} className="cd-card-title-icon" aria-hidden="true" />
+                    <span>Customer Information</span>
                   </div>
-                ))}
+                </div>
+                <div className="cd-info-list">
+                  {infoRows.map((row) => (
+                    <div className="cd-info-row" key={row.label}>
+                      <span className="cd-info-label">{row.label}</span>
+                      <span className="cd-info-value">{row.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Deactivate / Reactivate */}
-              <div className="card">
-                <div className="card-title">Customer Status</div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
-                  <div>
-                    <div style={{ marginBottom: 'var(--space-2)' }}>
-                      <StatusBadge isActive={customer.is_active} />
-                    </div>
-                    <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
-                      {customer.is_active
-                        ? 'This customer is active and can be selected for new invoices.'
-                        : 'This customer is inactive and will not appear in invoice selection. Historical invoices are preserved.'}
-                    </p>
+              <CustomerOverviewSummary customer={customer} />
+
+              <div className="cd-card">
+                <div className="cd-card-header">
+                  <div className="cd-card-title-group">
+                    <span>Customer Status</span>
                   </div>
+                  <StatusBadge isActive={customer.is_active} />
+                </div>
+
+                <div className="cd-status-row">
+                  <span className="cd-info-label">
+                    {customer.is_active ? 'Active for billing' : 'Inactive / archived'}
+                  </span>
 
                   {customer.is_active ? (
                     confirmDeactivate ? (
-                      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-                        <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>Are you sure?</span>
-                        <button className="btn btn-danger btn-sm" disabled={actionLoading} onClick={handleDeactivate} id="confirm-deactivate-btn">
+                      <div className="cd-status-actions">
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={actionLoading}
+                          onClick={handleDeactivate}
+                          id="confirm-deactivate-btn"
+                        >
                           {actionLoading ? <span className="spinner" /> : 'Yes, Deactivate'}
                         </button>
-                        <button className="btn btn-secondary btn-sm" onClick={() => setConfirmDeactivate(false)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setConfirmDeactivate(false)}
+                        >
                           Cancel
                         </button>
                       </div>
                     ) : (
-                      <button className="btn btn-danger btn-sm" id="deactivate-customer-btn" onClick={() => setConfirmDeactivate(true)}>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        id="deactivate-customer-btn"
+                        onClick={() => setConfirmDeactivate(true)}
+                      >
                         Deactivate Customer
                       </button>
                     )
                   ) : (
-                    <button className="btn btn-success btn-sm" disabled={actionLoading} id="reactivate-customer-btn" onClick={handleReactivate}>
+                    <button
+                      type="button"
+                      className="btn btn-success btn-sm"
+                      disabled={actionLoading}
+                      id="reactivate-customer-btn"
+                      onClick={handleReactivate}
+                    >
                       {actionLoading ? <span className="spinner" /> : 'Reactivate Customer'}
                     </button>
                   )}
                 </div>
               </div>
-              <CustomerOverviewSummary customer={customer} />
             </>
           )}
 
-          {activeTab === 'sales' && (
-            <div className="card">
-              <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Sales History</span>
-                <button 
-                  className="btn btn-secondary btn-sm" 
-                  onClick={() => navigate(`/sales?customer=${id}`)}
-                >
-                  View in Sales
-                </button>
-              </div>
-              <CustomerSaleHistory customerId={id} />
-            </div>
-          )}
+          {activeTab === 'sales' && <CustomerSaleHistory customerId={id} />}
 
-          {activeTab === 'invoices' && (
-            <div className="card">
-              <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Invoice History</span>
-                <button 
-                  className="btn btn-secondary btn-sm" 
-                  onClick={() => navigate(`/invoices?customer=${id}`)}
-                >
-                  View in Invoices
-                </button>
-              </div>
-              <CustomerInvoiceHistory customerId={id} />
-            </div>
-          )}
+          {activeTab === 'invoices' && <CustomerInvoiceHistory customerId={id} />}
 
           {activeTab === 'ledger' && (
-            <CustomerLedgerHistory customer={customer} onRefresh={loadCustomer} />
+            <CustomerLedgerHistory customer={customer} onRefresh={refreshCustomer} />
           )}
         </>
       )}

@@ -1,0 +1,814 @@
+/* ── COAL INVOICE Customer Detail Module ──────────────────────── */
+
+.cd-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 18px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Customer Header (Strict: Back + Name + Since + Edit) ─────── */
+.cd-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cd-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.cd-back-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+.cd-title-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-name {
+  margin: 0;
+  font-size: clamp(1.0625rem, 4.3vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.cd-since {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #8d9ca3;
+  line-height: 1.35;
+}
+
+.cd-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e6eef0;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.cd-edit-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+/* ── Pill Tab Bar ────────────────────────────────────────────── */
+.cd-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.cd-tab-btn {
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: #0e1619;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #a4b3b9;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.cd-tab-btn:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #e4ecee;
+}
+
+.cd-tab-btn.active {
+  background: linear-gradient(180deg, #178678 0%, #0f665b 100%);
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #f4fbf9;
+  font-weight: 600;
+}
+
+/* ── Shared Dark Cards ───────────────────────────────────────── */
+.cd-card {
+  background: linear-gradient(180deg, #121a1e 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
+.cd-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+.cd-card-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8eff1;
+  min-width: 0;
+}
+
+.cd-card-title-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.cd-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #10181c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #dbe5e8;
+  font-family: var(--font-family);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.cd-link-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #3dd1b4;
+}
+
+/* ── Overview Info Rows ──────────────────────────────────────── */
+.cd-info-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cd-info-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cd-info-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.cd-info-label {
+  font-size: 13px;
+  color: #8f9ea5;
+  line-height: 1.4;
+}
+
+.cd-info-value {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #f1f5f6;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.cd-info-value--address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.cd-info-addr-icon {
+  color: #93a2a9;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cd-info-phone-link {
+  color: #f1f5f6;
+  text-decoration: none;
+}
+
+.cd-info-phone-link:hover {
+  color: #3dd1b4;
+}
+
+/* ── 2-Column Financial Metric Cards ─────────────────────────── */
+.cd-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cd-metric-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #131c20 0%, #0e1518 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+
+.cd-metric-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cd-metric-icon--teal {
+  background: rgba(61, 209, 180, 0.14);
+  color: #3dd1b4;
+}
+
+.cd-metric-icon--amber {
+  background: rgba(215, 163, 72, 0.15);
+  color: #d7a348;
+}
+
+.cd-metric-icon--blue {
+  background: rgba(93, 155, 246, 0.15);
+  color: #5d9bf6;
+}
+
+.cd-metric-icon--green {
+  background: rgba(34, 197, 94, 0.15);
+  color: #34d399;
+}
+
+.cd-metric-icon--danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.cd-metric-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.cd-metric-label {
+  font-size: 11.5px;
+  color: #96a5ac;
+  line-height: 1.25;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-metric-value {
+  font-size: clamp(0.95rem, 4vw, 1.125rem);
+  font-weight: 700;
+  color: #f4f7f8;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cd-metric-value--teal {
+  color: #3dd1b4;
+}
+
+.cd-metric-value--green {
+  color: #34d399;
+}
+
+.cd-metric-value--danger {
+  color: #f87171;
+}
+
+/* Full-width Remaining Highlight Card in Ledger */
+.cd-remaining-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(44, 20, 22, 0.65) 0%, rgba(25, 13, 15, 0.72) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  margin-bottom: 12px;
+}
+
+.cd-remaining-banner--clear {
+  background: linear-gradient(180deg, #131c20 0%, #0e1518 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── Customer Status & Recent Activity ───────────────────────── */
+.cd-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cd-card .badge {
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.cd-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cd-activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cd-activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cd-activity-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.cd-activity-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.cd-activity-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #edf2f4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-activity-sub {
+  font-size: 12px;
+  color: #8b9aa1;
+  margin-top: 2px;
+}
+
+.cd-activity-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.cd-activity-amt {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f2f5f6;
+}
+
+.cd-activity-amt--green {
+  color: #34d399;
+}
+
+.cd-activity-date {
+  font-size: 11.5px;
+  color: #8b9aa1;
+  margin-top: 2px;
+}
+
+/* ── Empty State Card (Sales / Invoices / Ledger) ────────────── */
+.cd-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 220px;
+  padding: 32px 16px;
+  gap: 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cd-empty-icon-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #93a2a9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cd-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #eef2f4;
+}
+
+/* ── Invoices & Sales Table ──────────────────────────────────── */
+.cd-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(11, 17, 20, 0.75);
+}
+
+.cd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.cd-table th {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #9aa8af;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  white-space: nowrap;
+}
+
+.cd-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #e9eff1;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cd-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cd-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+
+.cd-inv-ref {
+  color: #3dd1b4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cd-inv-chevron {
+  color: #8b9aa1;
+  text-align: right;
+  width: 28px;
+}
+
+.cd-col-desktop {
+  display: none;
+}
+
+/* ── Ledger Controls & Transaction Cards ─────────────────────── */
+.cd-ledger-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.cd-ledger-pill {
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #b4c2c8;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.cd-ledger-pill.active {
+  background: #87d2c6;
+  border-color: rgba(135, 210, 198, 0.45);
+  color: #0b1416;
+  font-weight: 600;
+}
+
+.cd-record-cta {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: #87d2c6;
+  border: 1px solid rgba(135, 210, 198, 0.4);
+  color: #0b1416;
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.cd-record-cta:hover {
+  background: #98ded3;
+}
+
+.cd-tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cd-tx-card {
+  background: linear-gradient(180deg, #121a1e 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+}
+
+.cd-tx-card:hover {
+  border-color: rgba(61, 209, 180, 0.35);
+}
+
+.cd-tx-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cd-tx-ref {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f3f6f7;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-tx-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cd-tx-status--paid {
+  background: rgba(34, 197, 94, 0.18);
+  color: #34d399;
+}
+
+.cd-tx-status--partial {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.cd-tx-status--unpaid {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.cd-tx-status--voided {
+  background: rgba(220, 38, 38, 0.72);
+  color: #ffffff;
+}
+
+.cd-tx-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 11px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cd-tx-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #b4c2c8;
+}
+
+.cd-tx-truck {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  color: #d6e0e3;
+}
+
+.cd-tx-amounts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+
+.cd-tx-amt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cd-tx-amt-col--right {
+  align-items: flex-end;
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cd-tx-amt-label {
+  font-size: 11.5px;
+  color: #8d9ca3;
+}
+
+.cd-tx-amt-val {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f3f6f7;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-tx-amt-val--danger {
+  color: #f87171;
+}
+
+.cd-tx-amt-val--green {
+  color: #34d399;
+}
+
+/* ── Desktop & Tablet Refinements ────────────────────────────── */
+@media (min-width: 640px) {
+  .cd-col-desktop {
+    display: table-cell;
+  }
+}
+
+@media (min-width: 768px) {
+  .cd-page {
+    padding-top: 24px;
+  }
+
+  .cd-card {
+    padding: 20px;
+  }
+
+  .cd-metrics-grid--4up {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── Narrow Mobile Viewports (<= 380px) ──────────────────────── */
+@media (max-width: 380px) {
+  .cd-page {
+    padding-top: 14px;
+  }
+
+  .cd-header {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .cd-header-left {
+    gap: 9px;
+  }
+
+  .cd-edit-btn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .cd-tabs {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .cd-tab-btn {
+    height: 35px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .cd-card {
+    padding: 14px 12px;
+  }
+
+  .cd-info-row {
+    grid-template-columns: minmax(84px, 35%) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .cd-metrics-grid {
+    gap: 8px;
+  }
+
+  .cd-metric-card {
+    padding: 11px 9px;
+    gap: 8px;
+  }
+
+  .cd-metric-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .cd-metric-value {
+    font-size: clamp(0.8125rem, 3.8vw, 1rem);
+  }
+
+  .cd-table th,
+  .cd-table td {
+    padding: 10px 8px;
+    font-size: 12.5px;
+  }
+}
