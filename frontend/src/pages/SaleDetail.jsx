@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import FormField from '../components/FormField';
-import StatusBadge from '../components/StatusBadge';
 import {
   getSale,
   createSale,
@@ -9,12 +7,39 @@ import {
   archiveSale,
 } from '../api/sales';
 import { getCustomers, createCustomer } from '../api/customers';
-import PageHeader from '../components/layout/PageHeader';
-import { ArrowLeft, Save, Edit2, Plus, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Save,
+  Edit2,
+  Plus,
+  X,
+  ShoppingCart,
+  Calendar,
+  User,
+  ChevronDown,
+  FileText,
+  Hash,
+  CreditCard,
+  Truck,
+  Layers,
+  IndianRupee,
+  Percent,
+  Tag,
+  Phone,
+  MapPin,
+} from 'lucide-react';
 import { INDIAN_STATES } from '../utils/states';
+import './SaleForm.css';
 
-const EMPTY_SALE = {
-  sale_date: new Date().toISOString().split('T')[0],
+const toLocalIsoDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const createEmptySale = () => ({
+  sale_date: toLocalIsoDate(),
   customer: '',
   sale_order_no: '',
   serial_no: '',
@@ -25,13 +50,35 @@ const EMPTY_SALE = {
   gst_rate: '',
   tcs_rate: '',
   notes: '',
-};
+});
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount || 0);
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    const parsed = new Date(Number(y), Number(m) - 1, Number(d));
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 };
 
 function extractErrors(data) {
@@ -43,7 +90,24 @@ function extractErrors(data) {
   return errors;
 }
 
-// ── Add Customer Modal ───────────────────────────────────────
+function SaleIconField({ label, id, required, icon, error, children }) {
+  return (
+    <div className="sform-field">
+      <label className="sform-label" htmlFor={id}>
+        {label}
+        {required && <span className="required">*</span>}
+      </label>
+      <div className="sform-input-wrap">
+        <span className="sform-input-icon" aria-hidden="true">
+          {icon}
+        </span>
+        {children}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </div>
+  );
+}
+
 function AddCustomerModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState({ name: '', phone: '', state: '', gstin: '' });
   const [loading, setLoading] = useState(false);
@@ -58,46 +122,121 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
     setErrors({});
     setAlert(null);
     createCustomer(form)
-      .then(res => {
+      .then((res) => {
         onCreated(res.data);
         onClose();
         setForm({ name: '', phone: '', state: '', gstin: '' });
       })
-      .catch(err => {
+      .catch((err) => {
         const errorData = err.response?.data;
         if (errorData?.detail) setAlert({ type: 'error', message: errorData.detail });
         else if (errorData) setErrors(extractErrors(errorData));
+        else setAlert({ type: 'error', message: 'Failed to create customer.' });
       })
       .finally(() => setLoading(false));
   };
 
   return (
-    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '500px', margin: '1rem', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <h2 className="section-title" style={{ margin: 0 }}>Add New Customer</h2>
-          <button className="btn btn-secondary btn-sm" onClick={onClose}><X size={16} /></button>
+    <div className="sform-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="add-customer-modal-title">
+      <div className="sform-modal-card">
+        <div className="sform-modal-header">
+          <h2 id="add-customer-modal-title" className="sform-modal-title">
+            <User size={17} className="sform-section-icon" aria-hidden="true" />
+            <span>Add New Customer</span>
+          </h2>
+          <button type="button" className="sform-modal-close" aria-label="Close modal" onClick={onClose}>
+            <X size={16} />
+          </button>
         </div>
-        
+
         {alert && <div className={`alert alert-${alert.type}`}>{alert.message}</div>}
-        
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <FormField label="Customer Name" name="name" id="cust_name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required error={errors.name} />
-          <FormField label="Phone Number" name="phone" id="cust_phone" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} error={errors.phone} />
-          <FormField label="GSTIN (Optional)" name="gstin" id="cust_gstin" value={form.gstin} onChange={e => setForm({...form, gstin: e.target.value})} error={errors.gstin} />
-          
-          <div className="form-field">
-            <label htmlFor="cust_state">State</label>
-            <select name="state" id="cust_state" className="form-input" value={form.state} onChange={e => setForm({...form, state: e.target.value})}>
-              <option value="">Select State</option>
-              {INDIAN_STATES.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
-            </select>
+
+        <form onSubmit={handleSubmit} className="sform-section">
+          <SaleIconField
+            label="Customer Name"
+            id="cust_name"
+            required
+            icon={<User size={16} />}
+            error={errors.name}
+          >
+            <input
+              type="text"
+              id="cust_name"
+              name="name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="e.g. Sri Hanuman Bricks"
+              required
+              className={`sform-input${errors.name ? ' error' : ''}`}
+            />
+          </SaleIconField>
+
+          <SaleIconField
+            label="Phone Number"
+            id="cust_phone"
+            icon={<Phone size={16} />}
+            error={errors.phone}
+          >
+            <input
+              type="tel"
+              inputMode="tel"
+              id="cust_phone"
+              name="phone"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="e.g. 9876543210"
+              className={`sform-input${errors.phone ? ' error' : ''}`}
+            />
+          </SaleIconField>
+
+          <SaleIconField
+            label="GSTIN (Optional)"
+            id="cust_gstin"
+            icon={<FileText size={16} />}
+            error={errors.gstin}
+          >
+            <input
+              type="text"
+              id="cust_gstin"
+              name="gstin"
+              value={form.gstin}
+              onChange={(e) => setForm({ ...form, gstin: e.target.value })}
+              placeholder="e.g. 36AAAAA0000A1Z5"
+              maxLength={15}
+              className={`sform-input${errors.gstin ? ' error' : ''}`}
+            />
+          </SaleIconField>
+
+          <div className="sform-field">
+            <label className="sform-label" htmlFor="cust_state">State</label>
+            <div className="sform-input-wrap">
+              <span className="sform-input-icon" aria-hidden="true">
+                <MapPin size={16} />
+              </span>
+              <select
+                name="state"
+                id="cust_state"
+                className={`sform-select${!form.state ? ' sform-select--placeholder' : ''}`}
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+              >
+                <option value="">Select State</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s.name} value={s.name}>{s.name}</option>
+                ))}
+              </select>
+              <span className="sform-select-chevron" aria-hidden="true">
+                <ChevronDown size={16} />
+              </span>
+            </div>
           </div>
-          
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Customer'}
+
+          <div className="sform-actions" style={{ marginTop: '6px' }}>
+            <button type="button" className="sform-btn-cancel" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="sform-btn-save" disabled={loading}>
+              {loading ? <><span className="spinner" /> Saving…</> : <><Save size={16} /> Save Customer</>}
             </button>
           </div>
         </form>
@@ -106,8 +245,6 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
   );
 }
 
-
-// ── Sale Form / Detail ───────────────────────────────────────
 export default function SaleDetailPage() {
   const { id } = useParams();
   const isNew = id === 'new';
@@ -115,14 +252,9 @@ export default function SaleDetailPage() {
 
   const [editing, setEditing] = useState(isNew);
   const [sale, setSale] = useState(null);
-  
-  const [form, setForm] = useState(EMPTY_SALE);
-  
-  // Computed fields purely for display during edit
-  const [computed, setComputed] = useState({ sale_amount: null, gst_amount: null, tcs_amount: null, total_amount: null });
+  const [form, setForm] = useState(createEmptySale);
 
   const [customers, setCustomers] = useState([]);
-  
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -130,60 +262,113 @@ export default function SaleDetailPage() {
 
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
-  
-  // Load initial data
+
   useEffect(() => {
+    let cancelled = false;
+
     getCustomers({ is_active: 'true', limit: 100 })
-      .then(res => setCustomers(res.data.results || res.data))
+      .then((res) => {
+        if (!cancelled) setCustomers(res.data.results || res.data || []);
+      })
       .catch(console.error);
 
-    if (!isNew) {
-      setLoading(true);
-      getSale(id)
-        .then(res => {
-          setSale(res.data);
-          setForm({
-            ...res.data,
-            quantity_tons: res.data.quantity_tons || '',
-            rate_per_ton: res.data.rate_per_ton || '',
-            gst_rate: res.data.gst_rate || '',
-            tcs_rate: res.data.tcs_rate || '',
-            payment_type: res.data.payment_type || '',
-          });
-        })
-        .catch(err => setAlert({ type: 'error', message: 'Failed to load sale details.' }))
-        .finally(() => setLoading(false));
+    if (isNew) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setEditing(true);
+          setSale(null);
+          setForm(createEmptySale());
+          setLoading(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
+
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setEditing(false);
+          setLoading(true);
+        }
+        return getSale(id);
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setSale(res.data);
+        setForm({
+          ...res.data,
+          quantity_tons: res.data.quantity_tons || '',
+          rate_per_ton: res.data.rate_per_ton || '',
+          gst_rate: res.data.gst_rate || '',
+          tcs_rate: res.data.tcs_rate || '',
+          payment_type: res.data.payment_type || '',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAlert({ type: 'error', message: 'Failed to load sale details.' });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id, isNew]);
 
-  // Recalculate computed amounts locally
-  useEffect(() => {
+  const computed = useMemo(() => {
     if (form.quantity_tons === '' || form.rate_per_ton === '') {
-      setComputed({ sale_amount: null, gst_amount: null, tcs_amount: null, total_amount: null });
-      return;
+      return { sale_amount: null, gst_amount: null, tcs_amount: null, total_amount: null };
     }
 
     const qty = parseFloat(form.quantity_tons) || 0;
     const rate = parseFloat(form.rate_per_ton) || 0;
     const gstRate = parseFloat(form.gst_rate) || 0;
     const tcsRate = parseFloat(form.tcs_rate) || 0;
-    
+
     const sAmt = qty * rate;
     const gAmt = sAmt * (gstRate / 100);
-    const tAmt_tcs = sAmt * (tcsRate / 100);
-    const tAmt = sAmt + gAmt + tAmt_tcs;
-    
-    setComputed({
+    const tcsAmt = sAmt * (tcsRate / 100);
+    const tAmt = sAmt + gAmt + tcsAmt;
+
+    return {
       sale_amount: sAmt,
       gst_amount: gAmt,
-      tcs_amount: tAmt_tcs,
-      total_amount: tAmt
-    });
+      tcs_amount: tcsAmt,
+      total_amount: tAmt,
+    };
   }, [form.quantity_tons, form.rate_per_ton, form.gst_rate, form.tcs_rate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+  };
+
+  const handleCancel = () => {
+    if (isNew) {
+      navigate('/sales');
+    } else {
+      if (sale) {
+        setForm({
+          ...sale,
+          quantity_tons: sale.quantity_tons || '',
+          rate_per_ton: sale.rate_per_ton || '',
+          gst_rate: sale.gst_rate || '',
+          tcs_rate: sale.tcs_rate || '',
+          payment_type: sale.payment_type || '',
+        });
+      }
+      setEditing(false);
+      setErrors({});
+      setAlert(null);
+    }
   };
 
   const handleSave = (e) => {
@@ -194,19 +379,19 @@ export default function SaleDetailPage() {
     const payload = { ...form };
 
     if (!payload.customer) {
-      setErrors(prev => ({ ...prev, customer: 'Customer is required.' }));
+      setErrors((prev) => ({ ...prev, customer: 'Customer is required.' }));
       setAlert({ type: 'error', message: 'Please select a customer.' });
       return;
     }
 
     if (payload.quantity_tons === '' || payload.quantity_tons === null || Number(payload.quantity_tons) <= 0) {
-      setErrors(prev => ({ ...prev, quantity_tons: 'Quantity must be greater than 0.' }));
+      setErrors((prev) => ({ ...prev, quantity_tons: 'Quantity must be greater than 0.' }));
       setAlert({ type: 'error', message: 'Please enter a valid coal quantity in tons.' });
       return;
     }
 
     if (payload.rate_per_ton === '' || payload.rate_per_ton === null || Number(payload.rate_per_ton) < 0) {
-      setErrors(prev => ({ ...prev, rate_per_ton: 'Rate must be 0 or greater.' }));
+      setErrors((prev) => ({ ...prev, rate_per_ton: 'Rate must be 0 or greater.' }));
       setAlert({ type: 'error', message: 'Please enter a valid rate per ton.' });
       return;
     }
@@ -219,20 +404,20 @@ export default function SaleDetailPage() {
     }
 
     setSaving(true);
-    
+
     const request = isNew ? createSale(payload) : updateSale(id, payload);
-    
+
     request
-      .then(res => {
+      .then((res) => {
         setSale(res.data);
+        setEditing(false);
         if (isNew) {
           navigate(`/sales/${res.data.id}`, { replace: true });
         } else {
-          setEditing(false);
           setAlert({ type: 'success', message: 'Sale updated successfully.' });
         }
       })
-      .catch(err => {
+      .catch((err) => {
         const errorData = err.response?.data;
         if (errorData?.detail) {
           setAlert({ type: 'error', message: errorData.detail });
@@ -252,201 +437,546 @@ export default function SaleDetailPage() {
     setSaving(true);
     archiveSale(id)
       .then(() => navigate('/sales'))
-      .catch(err => {
+      .catch(() => {
         setAlert({ type: 'error', message: 'Failed to archive.' });
         setSaving(false);
       });
   };
 
-  if (loading) return <div className="page-content loading-state"><span className="spinner" /> Loading…</div>;
+  if (loading) {
+    return (
+      <div className="page-content loading-state">
+        <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
+        Loading…
+      </div>
+    );
+  }
+
+  const pageTitle = isNew
+    ? 'Add Sale'
+    : editing
+      ? `Edit Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`
+      : `Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`;
 
   return (
-    <div className="page-content" style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <button className="btn btn-secondary btn-sm" onClick={() => navigate('/sales')} style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={16} /> Back to Sales
-      </button>
+    <div className="page-content sform-page">
+      <div className="sform-header">
+        <div className="sform-header-left">
+          <button
+            type="button"
+            className="sform-back-btn"
+            aria-label="Back to sales"
+            onClick={() => navigate('/sales')}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="sform-title-block">
+            <h1 className="sform-title">{pageTitle}</h1>
+            {!isNew && !editing && sale?.sale_date && (
+              <p className="sform-subtitle">Recorded on {formatDateLabel(sale.sale_date)}</p>
+            )}
+          </div>
+        </div>
 
-      <PageHeader
-        title={isNew ? 'Add Sale' : `Sale ${sale.sale_order_no || `#${sale.id}`}`}
-        description={!isNew ? `Recorded on ${new Date(sale.sale_date).toLocaleDateString()}` : null}
-        action={
-          !isNew && !editing && sale.is_active && (
-            <button className="btn btn-secondary" onClick={() => setEditing(true)}>
-              <Edit2 size={16} /> Edit
-            </button>
-          )
-        }
-      />
+        {!isNew && !editing && sale?.is_active && (
+          <button type="button" className="sform-edit-btn" onClick={() => setEditing(true)}>
+            <Edit2 size={14} />
+            <span>Edit</span>
+          </button>
+        )}
+      </div>
 
-      {alert && <div className={`alert alert-${alert.type}`} style={{ marginBottom: '1.5rem' }}>{alert.message}</div>}
-      
-      {!isNew && !sale.is_active && (
-        <div className="alert alert-warning" style={{ marginBottom: '1.5rem' }}>This sale is archived and cannot be edited.</div>
+      {alert && (
+        <div className={`alert alert-${alert.type}`} role="alert" style={{ marginBottom: '16px' }}>
+          {alert.message}
+        </div>
+      )}
+
+      {!isNew && sale && !sale.is_active && (
+        <div className="alert alert-warning" style={{ marginBottom: '16px' }}>
+          This sale is archived and cannot be edited.
+        </div>
       )}
 
       {editing ? (
-        <form className="card" onSubmit={handleSave}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            
-            {/* SALE DETAILS */}
-            <div>
-              <h2 className="section-title">SALE DETAILS</h2>
-              <div className="form-grid">
-                <FormField type="date" label="Sale Date" name="sale_date" id="sale_date" value={form.sale_date} onChange={handleChange} required error={errors.sale_date} />
-                
-                <div className="form-field">
-                  <label htmlFor="customer">Customer <span className="required">*</span></label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <select 
-                      name="customer" 
-                      id="customer" 
-                      className="form-input" 
-                      value={form.customer} 
-                      onChange={handleChange} 
-                      required 
-                      style={{ flex: 1 }}
+        <form onSubmit={handleSave}>
+          <div className="sform-card">
+            <div className="sform-sections">
+              {/* A. Sale Details */}
+              <div className="sform-section">
+                <div className="sform-section-header">
+                  <ShoppingCart size={18} className="sform-section-icon" aria-hidden="true" />
+                  <span>Sale Details</span>
+                </div>
+
+                <SaleIconField
+                  label="Sale Date"
+                  id="sale_date"
+                  required
+                  icon={<Calendar size={16} />}
+                  error={errors.sale_date}
+                >
+                  <input
+                    type="date"
+                    id="sale_date"
+                    name="sale_date"
+                    value={form.sale_date}
+                    onChange={handleChange}
+                    required
+                    className={`sform-input sform-date-input${errors.sale_date ? ' error' : ''}`}
+                  />
+                </SaleIconField>
+
+                <div className="sform-field">
+                  <label className="sform-label" htmlFor="customer">
+                    Customer <span className="required">*</span>
+                  </label>
+                  <div className="sform-customer-row">
+                    <div className="sform-customer-select-col">
+                      <div className="sform-input-wrap">
+                        <span className="sform-input-icon" aria-hidden="true">
+                          <User size={16} />
+                        </span>
+                        <select
+                          name="customer"
+                          id="customer"
+                          className={`sform-select${!form.customer ? ' sform-select--placeholder' : ''}${errors.customer ? ' error' : ''}`}
+                          value={form.customer}
+                          onChange={handleChange}
+                          required
+                        >
+                          <option value="">Select Customer</option>
+                          {customers.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="sform-select-chevron" aria-hidden="true">
+                          <ChevronDown size={16} />
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sform-customer-add-btn"
+                      onClick={() => setShowCustomerModal(true)}
+                      title="Add New Customer"
+                      aria-label="Add New Customer"
                     >
-                      <option value="">Select Customer</option>
-                      {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                    <button type="button" className="btn btn-secondary" onClick={() => setShowCustomerModal(true)} title="Add New Customer">
-                      <Plus size={16} />
+                      <Plus size={18} />
                     </button>
                   </div>
-                  {errors.customer && <div className="error-msg">{errors.customer}</div>}
+                  {errors.customer && <p className="form-error">{errors.customer}</p>}
                 </div>
 
-                <FormField label="Sale Order No." name="sale_order_no" id="sale_order_no" value={form.sale_order_no} onChange={handleChange} error={errors.sale_order_no} placeholder="e.g. SO-1025" />
-                <FormField label="Serial No." name="serial_no" id="serial_no" value={form.serial_no} onChange={handleChange} error={errors.serial_no} placeholder="e.g. SN-001" />
-                
-                <div className="form-field">
-                  <label htmlFor="payment_type">Payment Type (Optional)</label>
-                  <select
-                    name="payment_type"
-                    id="payment_type"
-                    className="form-input"
-                    value={form.payment_type}
-                    onChange={handleChange}
+                <div className="sform-row-2">
+                  <SaleIconField
+                    label="Sale Order No."
+                    id="sale_order_no"
+                    icon={<FileText size={16} />}
+                    error={errors.sale_order_no}
                   >
-                    <option value="">Select Payment Type</option>
-                    <option value="CREDIT">Credit (To be paid later)</option>
-                    <option value="CASH">Cash (Expected immediately)</option>
-                  </select>
-                  {errors.payment_type && <div className="error-msg">{errors.payment_type}</div>}
+                    <input
+                      type="text"
+                      id="sale_order_no"
+                      name="sale_order_no"
+                      value={form.sale_order_no}
+                      onChange={handleChange}
+                      placeholder="e.g. SO-1025"
+                      className={`sform-input${errors.sale_order_no ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+
+                  <SaleIconField
+                    label="Serial No."
+                    id="serial_no"
+                    icon={<Hash size={16} />}
+                    error={errors.serial_no}
+                  >
+                    <input
+                      type="text"
+                      id="serial_no"
+                      name="serial_no"
+                      value={form.serial_no}
+                      onChange={handleChange}
+                      placeholder="e.g. SN-001"
+                      className={`sform-input${errors.serial_no ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+                </div>
+
+                <div className="sform-field">
+                  <label className="sform-label" htmlFor="payment_type">
+                    Payment Type (Optional)
+                  </label>
+                  <div className="sform-input-wrap">
+                    <span className="sform-input-icon" aria-hidden="true">
+                      <CreditCard size={16} />
+                    </span>
+                    <select
+                      name="payment_type"
+                      id="payment_type"
+                      className={`sform-select${!form.payment_type ? ' sform-select--placeholder' : ''}${errors.payment_type ? ' error' : ''}`}
+                      value={form.payment_type}
+                      onChange={handleChange}
+                    >
+                      <option value="">Select Payment Type</option>
+                      <option value="CREDIT">Credit (To be paid later)</option>
+                      <option value="CASH">Cash (Expected immediately)</option>
+                    </select>
+                    <span className="sform-select-chevron" aria-hidden="true">
+                      <ChevronDown size={16} />
+                    </span>
+                  </div>
+                  {errors.payment_type && <p className="form-error">{errors.payment_type}</p>}
+                </div>
+              </div>
+
+              {/* B. Delivery Details */}
+              <div className="sform-section">
+                <div className="sform-section-header">
+                  <Truck size={18} className="sform-section-icon" aria-hidden="true" />
+                  <span>Delivery Details</span>
+                </div>
+
+                <div className="sform-row-2 sform-row-delivery">
+                  <SaleIconField
+                    label="Truck No."
+                    id="truck_no"
+                    icon={<Truck size={16} />}
+                    error={errors.truck_no}
+                  >
+                    <input
+                      type="text"
+                      id="truck_no"
+                      name="truck_no"
+                      value={form.truck_no}
+                      onChange={handleChange}
+                      placeholder="e.g. AP 40 XY 1234"
+                      className={`sform-input${errors.truck_no ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+
+                  <SaleIconField
+                    label="Coal Quantity (Tons)"
+                    id="quantity_tons"
+                    required
+                    icon={<Layers size={16} />}
+                    error={errors.quantity_tons}
+                  >
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.001"
+                      min="0.001"
+                      id="quantity_tons"
+                      name="quantity_tons"
+                      value={form.quantity_tons}
+                      onChange={handleChange}
+                      placeholder="Enter quantity in tons"
+                      required
+                      className={`sform-input${errors.quantity_tons ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+                </div>
+              </div>
+
+              {/* C. Pricing */}
+              <div className="sform-section">
+                <div className="sform-section-header">
+                  <Tag size={18} className="sform-section-icon" aria-hidden="true" />
+                  <span>Pricing</span>
+                </div>
+
+                <SaleIconField
+                  label="Rate per Ton"
+                  id="rate_per_ton"
+                  required
+                  icon={<IndianRupee size={16} />}
+                  error={errors.rate_per_ton}
+                >
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    id="rate_per_ton"
+                    name="rate_per_ton"
+                    value={form.rate_per_ton}
+                    onChange={handleChange}
+                    placeholder="Enter rate per ton"
+                    required
+                    className={`sform-input${errors.rate_per_ton ? ' error' : ''}`}
+                  />
+                </SaleIconField>
+
+                <div className="sform-row-2 sform-row-2--collapse-374">
+                  <div className="sform-field">
+                    <label className="sform-label">Sale Amount</label>
+                    <div className="sform-input-wrap">
+                      <span className="sform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_sale_amount"
+                        className={`sform-computed-box${computed.sale_amount === null ? ' sform-computed-box--empty' : ''}`}
+                      >
+                        {computed.sale_amount === null ? 'Calculated amount' : formatCurrency(computed.sale_amount)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <SaleIconField
+                    label="GST Rate (%)"
+                    id="gst_rate"
+                    icon={<Percent size={16} />}
+                    error={errors.gst_rate}
+                  >
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0"
+                      id="gst_rate"
+                      name="gst_rate"
+                      value={form.gst_rate}
+                      onChange={handleChange}
+                      placeholder="Enter GST rate"
+                      className={`sform-input${errors.gst_rate ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+                </div>
+
+                <div className="sform-row-2 sform-row-2--collapse-374">
+                  <div className="sform-field">
+                    <label className="sform-label">GST Amount</label>
+                    <div className="sform-input-wrap">
+                      <span className="sform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_gst_amount"
+                        className={`sform-computed-box${computed.gst_amount === null ? ' sform-computed-box--empty' : ''}`}
+                      >
+                        {computed.gst_amount === null ? 'Calculated amount' : formatCurrency(computed.gst_amount)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <SaleIconField
+                    label="TCS Rate (%)"
+                    id="tcs_rate"
+                    icon={<Percent size={16} />}
+                    error={errors.tcs_rate}
+                  >
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0"
+                      id="tcs_rate"
+                      name="tcs_rate"
+                      value={form.tcs_rate}
+                      onChange={handleChange}
+                      placeholder="Enter TCS rate"
+                      className={`sform-input${errors.tcs_rate ? ' error' : ''}`}
+                    />
+                  </SaleIconField>
+                </div>
+
+                <div className="sform-row-2 sform-row-2--collapse-374">
+                  <div className="sform-field">
+                    <label className="sform-label">TCS Amount</label>
+                    <div className="sform-input-wrap">
+                      <span className="sform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_tcs_amount"
+                        className={`sform-computed-box${computed.tcs_amount === null ? ' sform-computed-box--empty' : ''}`}
+                      >
+                        {computed.tcs_amount === null ? 'Calculated amount' : formatCurrency(computed.tcs_amount)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="sform-field">
+                    <label className="sform-label">Total Amount</label>
+                    <div className="sform-input-wrap">
+                      <span className="sform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_total_amount"
+                        className={`sform-computed-box${
+                          computed.total_amount === null
+                            ? ' sform-computed-box--empty'
+                            : ' sform-computed-box--total'
+                        }`}
+                      >
+                        {computed.total_amount === null ? 'Calculated amount' : formatCurrency(computed.total_amount)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* D. Additional Information */}
+              <div className="sform-section">
+                <div className="sform-section-header">
+                  <FileText size={18} className="sform-section-icon" aria-hidden="true" />
+                  <span>Additional Information</span>
+                </div>
+
+                <div className="sform-field">
+                  <label className="sform-label" htmlFor="notes">Notes</label>
+                  <div className="sform-input-wrap">
+                    <span className="sform-input-icon sform-input-icon--top" aria-hidden="true">
+                      <FileText size={16} />
+                    </span>
+                    <textarea
+                      id="notes"
+                      name="notes"
+                      value={form.notes}
+                      onChange={handleChange}
+                      placeholder="Enter notes"
+                      className={`sform-textarea${errors.notes ? ' error' : ''}`}
+                    />
+                  </div>
+                  {errors.notes && <p className="form-error">{errors.notes}</p>}
                 </div>
               </div>
             </div>
-
-            {/* DELIVERY DETAILS */}
-            <div>
-              <h2 className="section-title">DELIVERY DETAILS</h2>
-              <div className="form-grid">
-                <FormField label="Truck No." name="truck_no" id="truck_no" value={form.truck_no} onChange={handleChange} error={errors.truck_no} placeholder="e.g. AP 40 XY 1234" />
-                <FormField type="number" step="0.001" min="0.001" label="Coal Quantity (Tons)" name="quantity_tons" id="quantity_tons" value={form.quantity_tons} onChange={handleChange} required error={errors.quantity_tons} placeholder="Enter quantity in tons" />
-              </div>
-            </div>
-
-            {/* PRICING */}
-            <div>
-              <h2 className="section-title">PRICING</h2>
-              <div className="form-grid" style={{ alignItems: 'flex-start' }}>
-                <FormField type="number" step="0.01" min="0" label="Rate per Ton" name="rate_per_ton" id="rate_per_ton" value={form.rate_per_ton} onChange={handleChange} required error={errors.rate_per_ton} placeholder="Enter rate per ton" />
-                
-                <div className="form-field">
-                  <label>Sale Amount</label>
-                  <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', border: '1px dashed var(--color-border)', color: computed.sale_amount === null ? 'var(--color-text-muted)' : 'inherit' }}>
-                    {computed.sale_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.sale_amount)}
-                  </div>
-                </div>
-
-                <FormField type="number" step="0.01" min="0" label="GST Rate (%)" name="gst_rate" id="gst_rate" value={form.gst_rate} onChange={handleChange} error={errors.gst_rate} placeholder="Enter GST rate" />
-                
-                <div className="form-field">
-                  <label>GST Amount</label>
-                  <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', border: '1px dashed var(--color-border)', color: computed.gst_amount === null ? 'var(--color-text-muted)' : 'inherit' }}>
-                    {computed.gst_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.gst_amount)}
-                  </div>
-                </div>
-
-                <FormField type="number" step="0.01" min="0" label="TCS Rate (%)" name="tcs_rate" id="tcs_rate" value={form.tcs_rate} onChange={handleChange} error={errors.tcs_rate} placeholder="Enter TCS rate" />
-                
-                <div className="form-field">
-                  <label>TCS Amount</label>
-                  <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', border: '1px dashed var(--color-border)', color: computed.tcs_amount === null ? 'var(--color-text-muted)' : 'inherit' }}>
-                    {computed.tcs_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.tcs_amount)}
-                  </div>
-                </div>
-
-                <div className="form-field span-2">
-                  <label>Total Amount</label>
-                  <div className="form-input" style={{ backgroundColor: computed.total_amount === null ? 'var(--color-bg-subtle)' : 'var(--color-primary-light)', color: computed.total_amount === null ? 'var(--color-text-muted)' : 'var(--color-primary)', border: computed.total_amount === null ? '1px dashed var(--color-border)' : '1px solid var(--color-primary)', fontWeight: computed.total_amount === null ? 'normal' : 600, fontSize: computed.total_amount === null ? '1rem' : '1.1rem' }}>
-                    {computed.total_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.total_amount)}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ADDITIONAL */}
-            <div>
-              <h2 className="section-title">ADDITIONAL INFORMATION</h2>
-              <FormField label="Notes" name="notes" id="notes" as="textarea" value={form.notes} onChange={handleChange} error={errors.notes} />
-            </div>
-
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
-            {!isNew && <button type="button" className="btn btn-secondary" onClick={() => { setEditing(false); setErrors({}); setAlert(null); }}>Cancel</button>}
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? <span className="spinner" /> : <><Save size={16} /> Save Sale</>}
+          <div className="sform-actions">
+            <button type="button" className="sform-btn-cancel" onClick={handleCancel}>
+              Cancel
+            </button>
+            <button type="submit" className="sform-btn-save" disabled={saving} id="save-sale-btn">
+              {saving ? (
+                <><span className="spinner" /> Saving…</>
+              ) : (
+                <><Save size={16} /> Save Sale</>
+              )}
             </button>
           </div>
         </form>
-      ) : (
-        <div className="card">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            
-            {/* VIEW MODE */}
-            <div>
-              <h2 className="section-title">SALE DETAILS</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Customer</span><span className="detail-value">{sale.customer_name}</span></div>
-                <div className="detail-row"><span className="detail-label">Sale Date</span><span className="detail-value">{new Date(sale.sale_date).toLocaleDateString()}</span></div>
-                <div className="detail-row"><span className="detail-label">Sale Order No.</span><span className="detail-value">{sale.sale_order_no || '—'}</span></div>
-                <div className="detail-row"><span className="detail-label">Serial No.</span><span className="detail-value">{sale.serial_no || '—'}</span></div>
-                <div className="detail-row"><span className="detail-label">Payment Type</span><span className="detail-value">{sale.payment_type || 'N/A'}</span></div>
+      ) : sale ? (
+        <div className="sform-card">
+          <div className="sform-sections">
+            <div className="sform-section">
+              <div className="sform-section-header">
+                <ShoppingCart size={18} className="sform-section-icon" aria-hidden="true" />
+                <span>Sale Details</span>
+              </div>
+              <div className="sform-detail-list">
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Customer</span>
+                  <span className="sform-detail-value">{sale.customer_name}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Sale Date</span>
+                  <span className="sform-detail-value">{formatDateLabel(sale.sale_date)}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Sale Order No.</span>
+                  <span className="sform-detail-value">{sale.sale_order_no || '—'}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Serial No.</span>
+                  <span className="sform-detail-value">{sale.serial_no || '—'}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Payment Type</span>
+                  <span className="sform-detail-value">{sale.payment_type || 'N/A'}</span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="section-title">DELIVERY DETAILS</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Truck No.</span><span className="detail-value">{sale.truck_no || '—'}</span></div>
-                <div className="detail-row"><span className="detail-label">Quantity</span><span className="detail-value">{Number(sale.quantity_tons).toLocaleString()} MT</span></div>
+            <div className="sform-section">
+              <div className="sform-section-header">
+                <Truck size={18} className="sform-section-icon" aria-hidden="true" />
+                <span>Delivery Details</span>
+              </div>
+              <div className="sform-detail-list">
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Truck No.</span>
+                  <span className="sform-detail-value">{sale.truck_no || '—'}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Quantity</span>
+                  <span className="sform-detail-value">{Number(sale.quantity_tons).toLocaleString('en-IN')} MT</span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="section-title">PRICING</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Rate per Ton</span><span className="detail-value">{formatCurrency(sale.rate_per_ton)} / MT</span></div>
-                <div className="detail-row"><span className="detail-label">Sale Value</span><span className="detail-value">{formatCurrency(sale.sale_amount)}</span></div>
-                <div className="detail-row"><span className="detail-label">GST ({Number(sale.gst_rate)}%)</span><span className="detail-value">{formatCurrency(sale.gst_amount)}</span></div>
-                <div className="detail-row"><span className="detail-label">TCS ({Number(sale.tcs_rate || 0)}%)</span><span className="detail-value">{formatCurrency(sale.tcs_amount || 0)}</span></div>
-                <div className="detail-row"><span className="detail-label">Total Amount</span><span className="detail-value" style={{ fontWeight: 600, color: 'var(--color-primary)' }}>{formatCurrency(sale.total_amount)}</span></div>
+            <div className="sform-section">
+              <div className="sform-section-header">
+                <Tag size={18} className="sform-section-icon" aria-hidden="true" />
+                <span>Pricing</span>
+              </div>
+              <div className="sform-detail-list">
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Rate per Ton</span>
+                  <span className="sform-detail-value">{formatCurrency(sale.rate_per_ton)} / MT</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Sale Value</span>
+                  <span className="sform-detail-value">{formatCurrency(sale.sale_amount)}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">GST ({Number(sale.gst_rate)}%)</span>
+                  <span className="sform-detail-value">{formatCurrency(sale.gst_amount)}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">TCS ({Number(sale.tcs_rate || 0)}%)</span>
+                  <span className="sform-detail-value">{formatCurrency(sale.tcs_amount || 0)}</span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Total Amount</span>
+                  <span className="sform-detail-value sform-detail-value--accent">
+                    {formatCurrency(sale.total_amount)}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="section-title">PAYMENT STATUS</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Status</span><span className="detail-value">{sale.receivable_status ? sale.receivable_status.replace('_', ' ') : 'PENDING'}</span></div>
-                <div className="detail-row"><span className="detail-label">Paid Amount</span><span className="detail-value" style={{ color: 'var(--color-success)', fontWeight: 600 }}>{formatCurrency(sale.receivable_paid || 0)}</span></div>
-                <div className="detail-row"><span className="detail-label">Remaining Balance</span><span className="detail-value" style={{ color: 'var(--color-danger)', fontWeight: 600 }}>{formatCurrency(sale.receivable_remaining || sale.total_amount)}</span></div>
+            <div className="sform-section">
+              <div className="sform-section-header">
+                <CreditCard size={18} className="sform-section-icon" aria-hidden="true" />
+                <span>Payment Status</span>
+              </div>
+              <div className="sform-detail-list">
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Status</span>
+                  <span className="sform-detail-value">
+                    {sale.receivable_status ? sale.receivable_status.replace('_', ' ') : 'PENDING'}
+                  </span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Paid Amount</span>
+                  <span className="sform-detail-value sform-detail-value--green">
+                    {formatCurrency(sale.receivable_paid || 0)}
+                  </span>
+                </div>
+                <div className="sform-detail-row">
+                  <span className="sform-detail-label">Remaining Balance</span>
+                  <span className="sform-detail-value sform-detail-value--danger">
+                    {formatCurrency(sale.receivable_remaining ?? sale.total_amount)}
+                  </span>
+                </div>
                 {sale.receivable_id && (
-                  <div className="detail-row">
-                    <span className="detail-label"></span>
-                    <span className="detail-value" style={{ paddingTop: '0.5rem' }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => navigate('/ledger?tab=receivables')}>
+                  <div className="sform-detail-row">
+                    <span className="sform-detail-label" />
+                    <span className="sform-detail-value">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => navigate('/ledger?tab=receivables')}
+                      >
                         View Receivable
                       </button>
                     </span>
@@ -456,49 +986,68 @@ export default function SaleDetailPage() {
             </div>
 
             {sale.notes && (
-              <div>
-                <h2 className="section-title">Notes</h2>
-                <p style={{ whiteSpace: 'pre-wrap', color: 'var(--color-text-muted)' }}>{sale.notes}</p>
+              <div className="sform-section">
+                <div className="sform-section-header">
+                  <FileText size={18} className="sform-section-icon" aria-hidden="true" />
+                  <span>Notes</span>
+                </div>
+                <p className="sform-notes-text">{sale.notes}</p>
               </div>
             )}
-            
+
             {sale.is_active && (
-              <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--color-border)' }}>
+              <div className="sform-void-bar">
                 {confirmArchive ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: 'var(--color-bg-subtle)', padding: '1rem', borderRadius: '0.5rem', border: '1px dashed var(--color-border)' }}>
+                  <div className="sform-void-confirm">
                     <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text)' }}>
                       {parseFloat(sale.receivable_paid || 0) > 0 ? (
-                        <strong>This sale has financial history and cannot be permanently deleted. You can void the sale while keeping its records.</strong>
+                        <strong>
+                          This sale has financial history and cannot be permanently deleted. You can void the sale while keeping its records.
+                        </strong>
                       ) : (
                         <strong>Are you sure you want to void this sale? Its records will be preserved in the history.</strong>
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => setConfirmArchive(false)}>Cancel</button>
-                      <button className="btn btn-danger btn-sm" disabled={saving} onClick={handleArchive}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setConfirmArchive(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        disabled={saving}
+                        onClick={handleArchive}
+                      >
                         {saving ? <span className="spinner" /> : 'Void Sale'}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <button className="btn btn-danger btn-sm" onClick={() => setConfirmArchive(true)}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => setConfirmArchive(true)}
+                  >
                     Delete Sale
                   </button>
                 )}
               </div>
             )}
-            
           </div>
         </div>
-      )}
-      
-      <AddCustomerModal 
-        isOpen={showCustomerModal} 
-        onClose={() => setShowCustomerModal(false)} 
+      ) : null}
+
+      <AddCustomerModal
+        isOpen={showCustomerModal}
+        onClose={() => setShowCustomerModal(false)}
         onCreated={(newCustomer) => {
-          setCustomers(prev => [...prev, newCustomer]);
-          setForm(prev => ({ ...prev, customer: newCustomer.id }));
-        }} 
+          setCustomers((prev) => [...prev, newCustomer]);
+          setForm((prev) => ({ ...prev, customer: newCustomer.id }));
+        }}
       />
     </div>
   );

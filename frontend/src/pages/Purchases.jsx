@@ -1,12 +1,30 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import StatusBadge from '../components/StatusBadge';
-import EmptyState from '../components/EmptyState';
 import { getPurchases, getPurchaseSummary } from '../api/purchases';
 import { getSuppliers } from '../api/suppliers';
-import PageHeader from '../components/layout/PageHeader';
-import FilterBar from '../components/layout/FilterBar';
-import { Search, ShoppingCart, Plus, Filter } from 'lucide-react';
+import {
+  Search,
+  ShoppingCart,
+  Plus,
+  Truck,
+  Calendar,
+  ChevronDown,
+  Layers,
+  Tag,
+  FileText,
+} from 'lucide-react';
+import './Purchases.css';
+
+const DATE_FILTER_OPTIONS = [
+  'All Time',
+  'Today',
+  'This Week',
+  'This Month',
+  'Last Month',
+  'This Quarter',
+  'This Year',
+  'Custom Range',
+];
 
 function useDebounce(value, delay = 350) {
   const [debounced, setDebounced] = useState(value);
@@ -17,12 +35,106 @@ function useDebounce(value, delay = 350) {
   return debounced;
 }
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2
-  }).format(amount || 0);
+const toLocalIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
+
+const buildDateRangeParams = (dateFilter, customStart, customEnd) => {
+  const now = new Date();
+
+  if (dateFilter === 'Today') {
+    const today = toLocalIsoDate(now);
+    return { purchase_date__gte: today, purchase_date__lte: today };
+  }
+  if (dateFilter === 'This Week') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { purchase_date__gte: toLocalIsoDate(start), purchase_date__lte: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { purchase_date__gte: toLocalIsoDate(start), purchase_date__lte: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'Last Month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { purchase_date__gte: toLocalIsoDate(start), purchase_date__lte: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Quarter') {
+    const quarter = Math.floor(now.getMonth() / 3);
+    const start = new Date(now.getFullYear(), quarter * 3, 1);
+    const end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+    return { purchase_date__gte: toLocalIsoDate(start), purchase_date__lte: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Year') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    const end = new Date(now.getFullYear(), 11, 31);
+    return { purchase_date__gte: toLocalIsoDate(start), purchase_date__lte: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'Custom Range') {
+    if (!customStart || !customEnd) return null;
+    return { purchase_date__gte: customStart, purchase_date__lte: customEnd };
+  }
+  return {};
+};
+
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount || 0);
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    const parsed = new Date(Number(y), Number(m) - 1, Number(d));
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+function PurchaseCardWave({ id, color }) {
+  return (
+    <svg className="purch-stat-wave" viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14 L140,44 Z"
+        fill={`url(#${id})`}
+      />
+      <path
+        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14"
+        fill="none"
+        stroke={color}
+        strokeOpacity="0.36"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function PurchasesPage() {
   const navigate = useNavigate();
@@ -30,150 +142,268 @@ export default function PurchasesPage() {
   const [purchases, setPurchases] = useState([]);
   const [summary, setSummary] = useState(null);
   const [count, setCount] = useState(0);
-  
+
   const [loading, setLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   const [search, setSearch] = useState('');
   const [supplierFilter, setSupplierFilter] = useState('');
-  const [dateFilter, setDateFilter] = useState('all');
-  
+  const [dateFilter, setDateFilter] = useState('All Time');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
+
   const [page, setPage] = useState(1);
   const [suppliers, setSuppliers] = useState([]);
 
   const debouncedSearch = useDebounce(search, 350);
 
-  // Load suppliers for filter
+  const handleRetry = useCallback(() => {
+    setRetryTick((tick) => tick + 1);
+  }, []);
+
   useEffect(() => {
     getSuppliers({ is_active: 'true' })
-      .then(res => setSuppliers(res.data.results || res.data))
+      .then((res) => setSuppliers(res.data.results || res.data || []))
       .catch(console.error);
   }, []);
 
-  const buildParams = useCallback(() => {
-    const params = { page };
-    if (debouncedSearch) params.search = debouncedSearch;
-    if (supplierFilter) params.supplier = supplierFilter;
-    
-    // Simple date filtering (Today, This Week, This Month) could be added here
-    // Currently omitted for simplicity, but could calculate dates and pass purchase_date__gte/lte
-    
-    return params;
-  }, [debouncedSearch, supplierFilter, page, dateFilter]);
+  useEffect(() => {
+    const dateParams = buildDateRangeParams(dateFilter, customStart, customEnd);
+    if (dateParams === null) {
+      return undefined;
+    }
 
-  const fetchData = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    const params = buildParams();
+    let cancelled = false;
+    const baseParams = { ...dateParams };
+    if (debouncedSearch) baseParams.search = debouncedSearch;
+    if (supplierFilter) baseParams.supplier = supplierFilter;
 
-    getPurchases(params)
-      .then((res) => {
-        setPurchases(res.data.results || res.data);
-        setCount(res.data.count ?? (res.data.results?.length ?? 0));
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setSummaryLoading(true);
+          setError(null);
+        }
+
+        return Promise.all([
+          getPurchases({ ...baseParams, page }),
+          getPurchaseSummary(baseParams)
+            .then((res) => ({ ok: true, data: res.data }))
+            .catch(() => ({ ok: false, data: null })),
+        ]);
       })
-      .catch(() => setError('Failed to load purchases.'))
-      .finally(() => setLoading(false));
-      
-    // Fetch summary
-    setSummaryLoading(true);
-    const summaryParams = buildParams();
-    delete summaryParams.page; // Summary applies to all pages
-    
-    getPurchaseSummary(summaryParams)
-      .then(res => setSummary(res.data))
-      .catch(console.error)
-      .finally(() => setSummaryLoading(false));
+      .then(([listRes, summaryRes]) => {
+        if (cancelled) return;
+        const listData = listRes.data;
+        const rows = Array.isArray(listData) ? listData : (listData?.results || []);
+        setPurchases(rows);
+        setCount(Array.isArray(listData) ? listData.length : (listData?.count ?? rows.length));
+        if (summaryRes.ok) {
+          setSummary(summaryRes.data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Failed to load purchases.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+          setSummaryLoading(false);
+        }
+      });
 
-  }, [buildParams]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, supplierFilter, dateFilter, customStart, customEnd, page, retryTick]);
 
-  // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [debouncedSearch, supplierFilter, dateFilter]);
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const handleSupplierChange = (e) => {
+    setSupplierFilter(e.target.value);
+    setPage(1);
+  };
 
+  const handleDateFilterChange = (e) => {
+    setDateFilter(e.target.value);
+    setPage(1);
+  };
+
+  const selectedSupplierName =
+    suppliers.find((s) => String(s.id) === String(supplierFilter))?.name || 'All Suppliers';
+
+  const hasActiveFilter = Boolean(debouncedSearch || supplierFilter || dateFilter !== 'All Time');
   const totalPages = Math.max(1, Math.ceil(count / 25));
 
+  const summaryCards = [
+    {
+      key: 'count',
+      label: 'Total Purchases',
+      value: Number(summary?.total_purchases || 0).toLocaleString('en-IN'),
+      iconClass: 'purch-stat-icon--teal',
+      waveColor: '#3DD1B4',
+      icon: <ShoppingCart size={18} strokeWidth={1.9} />,
+    },
+    {
+      key: 'tons',
+      label: 'Total Coal Purchased',
+      value: `${Number(summary?.total_tons || 0).toLocaleString('en-IN')} MT`,
+      iconClass: 'purch-stat-icon--blue',
+      waveColor: '#5D9BF6',
+      icon: <Layers size={18} strokeWidth={1.9} />,
+    },
+    {
+      key: 'value',
+      label: 'Total Purchase Value',
+      value: formatCurrency(summary?.total_purchase_value),
+      iconClass: 'purch-stat-icon--amber',
+      waveColor: '#D7A348',
+      icon: <Tag size={18} strokeWidth={1.9} />,
+    },
+    {
+      key: 'gst',
+      label: 'Total GST',
+      value: formatCurrency(summary?.total_gst),
+      iconClass: 'purch-stat-icon--purple',
+      waveColor: '#9A7AF4',
+      icon: <FileText size={18} strokeWidth={1.9} />,
+    },
+  ];
+
   return (
-    <div className="page-content page-content-wide">
-      {/* Header */}
-      <PageHeader 
-        title="Purchases"
-        description="Track the coal you purchase from suppliers, quantities, and costs."
-        action={
-          <button className="btn btn-primary" onClick={() => navigate('/purchases/new')}>
-            <Plus size={16} /> Add Purchase
-          </button>
-        }
-      />
-      
-      {/* Summary Cards */}
-      <div className="card-grid">
-        <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>TOTAL PURCHASES</div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--color-text)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : summary?.total_purchases || 0}
-          </div>
+    <div className="page-content purch-page">
+      <div className="purch-header-row">
+        <div className="purch-heading-group">
+          <ShoppingCart size={22} className="purch-heading-icon" aria-hidden="true" />
+          <h1 className="purch-title">Purchases</h1>
         </div>
-        <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>TOTAL COAL PURCHASED</div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--color-text)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : `${Number(summary?.total_tons || 0).toLocaleString()} MT`}
-          </div>
-        </div>
-        <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>TOTAL PURCHASE VALUE</div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--color-primary)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : formatCurrency(summary?.total_purchase_value)}
-          </div>
-        </div>
-        <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>TOTAL GST</div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--color-text)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : formatCurrency(summary?.total_gst)}
-          </div>
-        </div>
+
+        <button
+          type="button"
+          className="purch-add-btn"
+          id="add-purchase-btn"
+          onClick={() => navigate('/purchases/new')}
+        >
+          <Plus size={16} strokeWidth={2.2} />
+          <span>Add Purchase</span>
+        </button>
       </div>
 
-      {/* Toolbar */}
-      <FilterBar>
-        <div className="search-bar">
-          <span className="search-bar-icon"><Search size={16} /></span>
-          <input
-            id="purchase-search"
-            className="form-input"
-            type="text"
-            placeholder="Search by supplier, order no, truck..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flex: '1 1 auto' }}>
-          <select 
-            className="form-input" 
-            value={supplierFilter} 
-            onChange={e => setSupplierFilter(e.target.value)}
-            style={{ width: 'auto', flex: '1 1 140px', minWidth: '130px' }}
+      <section className="purch-summary-grid" aria-label="Purchase summary metrics">
+        {summaryCards.map((card) => (
+          <div key={card.key} className="purch-stat-card">
+            <div className={`purch-stat-icon ${card.iconClass}`} aria-hidden="true">
+              {card.icon}
+            </div>
+            <div className="purch-stat-body">
+              <div className="purch-stat-label">{card.label}</div>
+              <div className={`purch-stat-value${summaryLoading && !summary ? ' purch-stat-value--loading' : ''}`}>
+                {card.value}
+              </div>
+            </div>
+            <PurchaseCardWave id={`purch-wave-${card.key}`} color={card.waveColor} />
+          </div>
+        ))}
+      </section>
+
+      <div className="purch-search-wrap">
+        <span className="purch-search-icon" aria-hidden="true">
+          <Search size={16} />
+        </span>
+        <input
+          id="purchase-search"
+          className="purch-search-input"
+          type="text"
+          placeholder="Search by supplier, order no, truck..."
+          value={search}
+          onChange={handleSearchChange}
+        />
+      </div>
+
+      <div className="purch-filters-row">
+        <label className="purch-filter-picker" title="Filter by supplier">
+          <Truck size={16} className="purch-filter-icon" aria-hidden="true" />
+          <span className="purch-filter-label">{selectedSupplierName}</span>
+          <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
+          <select
+            id="purchase-supplier-filter"
+            aria-label="Filter by supplier"
+            value={supplierFilter}
+            onChange={handleSupplierChange}
+            className="purch-filter-select"
           >
             <option value="">All Suppliers</option>
-            {suppliers.map(s => (
-              <option key={s.id} value={s.id}>{s.name}</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
             ))}
           </select>
-          
-          <select className="form-input" value={dateFilter} onChange={e => setDateFilter(e.target.value)} style={{ width: 'auto', flex: '0 1 110px' }}>
-            <option value="all">All Time</option>
-          </select>
-        </div>
-      </FilterBar>
+        </label>
 
-      {/* Error */}
-      {error && (
-        <div className="alert alert-error">{error}</div>
+        <label className="purch-filter-picker" title="Filter by date range">
+          <Calendar size={16} className="purch-filter-icon" aria-hidden="true" />
+          <span className="purch-filter-label">{dateFilter}</span>
+          <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
+          <select
+            id="purchase-date-filter"
+            aria-label="Filter by date range"
+            value={dateFilter}
+            onChange={handleDateFilterChange}
+            className="purch-filter-select"
+          >
+            {DATE_FILTER_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {dateFilter === 'Custom Range' && (
+        <div className="purch-custom-range">
+          <input
+            type="date"
+            aria-label="Start date"
+            className="form-input purch-custom-date"
+            value={customStart}
+            onChange={(e) => {
+              setCustomStart(e.target.value);
+              setPage(1);
+            }}
+          />
+          <span className="purch-custom-sep">to</span>
+          <input
+            type="date"
+            aria-label="End date"
+            className="form-input purch-custom-date"
+            value={customEnd}
+            onChange={(e) => {
+              setCustomEnd(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
       )}
 
-      {/* Loading */}
+      {error && (
+        <div className="alert alert-error" role="alert" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetry}>
+            Retry
+          </button>
+        </div>
+      )}
+
       {loading && (
         <div className="loading-state">
           <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
@@ -181,107 +411,121 @@ export default function PurchasesPage() {
         </div>
       )}
 
-      {/* Table & Cards */}
       {!loading && !error && purchases.length === 0 && (
-        <EmptyState
-          icon={<ShoppingCart size={48} />}
-          title={search || supplierFilter ? "No purchases found" : "No purchases recorded yet."}
-          message={
-            search || supplierFilter
-              ? "No results match your filters. Try adjusting them."
-              : 'Add your coal purchases to start tracking your stock and expenses.'
-          }
-          action={
-            !(search || supplierFilter) && (
-              <button className="btn btn-primary" onClick={() => navigate('/purchases/new')}>
-                <Plus size={16} /> Add Purchase
-              </button>
-            )
-          }
-        />
+        <div className="purch-empty">
+          <div className="purch-empty-icon-box" aria-hidden="true">
+            <ShoppingCart size={30} strokeWidth={1.75} />
+          </div>
+          <p className="purch-empty-title">
+            {hasActiveFilter ? 'No Purchases Found' : 'No Purchases Recorded'}
+          </p>
+        </div>
       )}
 
       {!loading && !error && purchases.length > 0 && (
         <>
-          {/* Desktop Table View */}
-          <div className="desktop-only table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Supplier</th>
-                  <th>Purchase / Order No.</th>
-                  <th>Truck No.</th>
-                  <th style={{ textAlign: 'right' }}>Quantity</th>
-                  <th style={{ textAlign: 'right' }}>Rate / Ton</th>
-                  <th style={{ textAlign: 'right' }}>Total</th>
-                  <th style={{ textAlign: 'center' }}>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchases.map((p) => (
-                  <tr key={p.id} onClick={() => navigate(`/purchases/${p.id}`)} style={{ opacity: p.is_active ? 1 : 0.6 }}>
-                    <td>
-                      {new Date(p.purchase_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td style={{ fontWeight: 500 }}>{p.supplier_name}</td>
-                    <td>{p.purchase_order_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
-                    <td>{p.truck_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 500 }}>{Number(p.quantity_tons).toLocaleString()} MT</td>
-                    <td style={{ textAlign: 'right', color: 'var(--color-text-muted)' }}>{formatCurrency(p.rate_per_ton)}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatCurrency(p.total_amount)}</td>
-                    <td style={{ textAlign: 'center' }}>
-                      {!p.is_active ? (
-                        <span className="badge badge-voided">VOIDED</span>
-                      ) : (
-                        <span className="badge badge-success">RECORDED</span>
-                      )}
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); navigate(`/purchases/${p.id}`); }}>View</button>
-                      </div>
-                    </td>
+          <div className="desktop-only purch-table-card">
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Order No.</th>
+                    <th>Truck No.</th>
+                    <th style={{ textAlign: 'right' }}>Quantity</th>
+                    <th style={{ textAlign: 'right' }}>Rate / Ton</th>
+                    <th style={{ textAlign: 'right' }}>Total</th>
+                    <th style={{ textAlign: 'center' }}>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {purchases.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => navigate(`/purchases/${p.id}`)}
+                      style={{ opacity: p.is_active ? 1 : 0.6 }}
+                    >
+                      <td>{formatDateLabel(p.purchase_date)}</td>
+                      <td style={{ fontWeight: 500 }}>{p.supplier_name}</td>
+                      <td>{p.purchase_order_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
+                      <td>{p.truck_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 500 }}>
+                        {Number(p.quantity_tons).toLocaleString('en-IN')} MT
+                      </td>
+                      <td style={{ textAlign: 'right', color: 'var(--color-text-muted)' }}>
+                        {formatCurrency(p.rate_per_ton)}
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                        {formatCurrency(p.total_amount)}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className={`purch-status-pill ${!p.is_active ? 'purch-status-pill--voided' : 'purch-status-pill--recorded'}`}>
+                          {!p.is_active ? 'VOIDED' : 'RECORDED'}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/purchases/${p.id}`);
+                          }}
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {/* Mobile Card View */}
-          <div className="mobile-card-list">
+          <div className="mobile-card-list purch-records-list">
             {purchases.map((p) => (
-              <div 
-                key={p.id} 
-                className="mobile-card-item"
+              <div
+                key={p.id}
+                className={`purch-record-card${!p.is_active ? ' is-voided' : ''}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate(`/purchases/${p.id}`)}
-                style={{ opacity: p.is_active ? 1 : 0.6 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/purchases/${p.id}`);
+                  }
+                }}
               >
-                <div className="mobile-card-header">
-                  <div className="mobile-card-title">{p.supplier_name}</div>
-                  <span className={`badge ${!p.is_active ? 'badge-voided' : 'badge-success'}`}>
+                <div className="purch-record-top">
+                  <h2 className="purch-record-supplier">{p.supplier_name}</h2>
+                  <span className={`purch-status-pill ${!p.is_active ? 'purch-status-pill--voided' : 'purch-status-pill--recorded'}`}>
                     {!p.is_active ? 'VOIDED' : 'RECORDED'}
                   </span>
                 </div>
-                
-                <div className="mobile-card-row">
-                  <span className="mobile-card-subtitle">
-                    {new Date(p.purchase_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+
+                <div className="purch-record-mid">
+                  <span className="purch-record-date">
+                    <Calendar size={13} aria-hidden="true" />
+                    <span>{formatDateLabel(p.purchase_date)}</span>
                   </span>
-                  <div className="mobile-card-amount">{formatCurrency(p.total_amount)}</div>
+                  <span className="purch-record-total">{formatCurrency(p.total_amount)}</span>
                 </div>
 
-                <div className="mobile-card-meta">
-                  <span className="mobile-card-meta-item" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
-                    {Number(p.quantity_tons).toLocaleString()} MT
+                <div className="purch-record-meta">
+                  <span className="purch-record-qty">
+                    {Number(p.quantity_tons).toLocaleString('en-IN')} MT
                   </span>
-                  <span className="mobile-card-meta-item">
-                    @ {formatCurrency(p.rate_per_ton)}/MT
-                  </span>
+                  <span>@ {formatCurrency(p.rate_per_ton)}/MT</span>
+                  {p.purchase_order_no && (
+                    <span className="purch-record-chip">PO: {p.purchase_order_no}</span>
+                  )}
                   {p.truck_no && (
-                    <span className="mobile-card-meta-item">
-                      Truck: {p.truck_no}
+                    <span className="purch-record-chip">
+                      <Truck size={11} aria-hidden="true" />
+                      {p.truck_no}
                     </span>
                   )}
                 </div>
@@ -289,10 +533,10 @@ export default function PurchasesPage() {
             ))}
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="pagination">
               <button
+                type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
@@ -301,6 +545,7 @@ export default function PurchasesPage() {
               </button>
               <span className="pagination-info">Page {page} of {totalPages}</span>
               <button
+                type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}

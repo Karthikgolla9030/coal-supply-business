@@ -1,27 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import EmptyState from '../components/EmptyState';
 import { getExpenses, getExpenseSummary } from '../api/expenses';
-import PageHeader from '../components/layout/PageHeader';
-import FilterBar from '../components/layout/FilterBar';
-import { Search, Receipt, Plus } from 'lucide-react';
-import StatusBadge from '../components/StatusBadge';
-
-function useDebounce(value, delay = 350) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
-
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2
-  }).format(amount || 0);
-};
+import {
+  Search,
+  Plus,
+  Filter,
+  Calendar,
+  Tag,
+  ChevronDown,
+  User,
+  Hash,
+} from 'lucide-react';
+import './Expenses.css';
 
 export const EXPENSE_CATEGORIES = [
   { value: 'TRANSPORT', label: 'Transport' },
@@ -38,161 +28,424 @@ export const EXPENSE_CATEGORIES = [
   { value: 'OTHER', label: 'Other' },
 ];
 
+const DATE_FILTER_OPTIONS = [
+  'All Time',
+  'Today',
+  'This Week',
+  'This Month',
+  'Last Month',
+  'This Quarter',
+  'This Year',
+  'Custom Range',
+];
+
+function useDebounce(value, delay = 350) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+const toLocalIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const buildDateRangeParams = (dateFilter, customStart, customEnd) => {
+  const now = new Date();
+
+  if (dateFilter === 'Today') {
+    const today = toLocalIsoDate(now);
+    return { start_date: today, end_date: today };
+  }
+  if (dateFilter === 'This Week') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'Last Month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Quarter') {
+    const quarter = Math.floor(now.getMonth() / 3);
+    const start = new Date(now.getFullYear(), quarter * 3, 1);
+    const end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'This Year') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    const end = new Date(now.getFullYear(), 11, 31);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateFilter === 'Custom Range') {
+    if (!customStart || !customEnd) return null;
+    return { start_date: customStart, end_date: customEnd };
+  }
+  return {};
+};
+
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount || 0);
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    const parsed = new Date(Number(y), Number(m) - 1, Number(d));
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+function ReceiptRupeeIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 3v18l2.5-1.5L9 21l3-1.5L15 21l2.5-1.5L20 21V3l-2.5 1.5L15 3l-3 1.5L9 3 6.5 4.5 4 3z" />
+      <path d="M9 9h6" />
+      <path d="M9 12h6" />
+      <path d="M12 9c1.5 0 2.5 1 2.5 2s-1 2-2.5 2H9.5l3.5 4" />
+    </svg>
+  );
+}
+
+function CoinsStackIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <ellipse cx="12" cy="7" rx="6.5" ry="2.5" />
+      <path d="M5.5 7v5c0 1.38 2.91 2.5 6.5 2.5s6.5-1.12 6.5-2.5V7" />
+      <path d="M5.5 12v5c0 1.38 2.91 2.5 6.5 2.5s6.5-1.12 6.5-2.5v-5" />
+    </svg>
+  );
+}
+
+function ExpenseCardWave({ id, color }) {
+  return (
+    <svg className="exp-stat-wave" viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14 L140,44 Z"
+        fill={`url(#${id})`}
+      />
+      <path
+        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14"
+        fill="none"
+        stroke={color}
+        strokeOpacity="0.36"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function Expenses() {
   const navigate = useNavigate();
 
   const [expenses, setExpenses] = useState([]);
   const [summary, setSummary] = useState(null);
   const [count, setCount] = useState(0);
-  
+
   const [loading, setLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  
+  const [dateFilter, setDateFilter] = useState('All Time');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search, 350);
 
-  const buildParams = useCallback(() => {
-    const params = { page };
-    if (debouncedSearch) params.search = debouncedSearch;
-    if (categoryFilter !== 'ALL') params.category = categoryFilter;
-    return params;
-  }, [debouncedSearch, categoryFilter, page]);
+  const handleRetry = useCallback(() => {
+    setRetryTick((tick) => tick + 1);
+  }, []);
 
-  const fetchData = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    const params = buildParams();
+  useEffect(() => {
+    const dateParams = buildDateRangeParams(dateFilter, customStart, customEnd);
+    if (dateParams === null) {
+      return undefined;
+    }
 
-    getExpenses(params)
-      .then((res) => {
-        setExpenses(res.data.results || res.data);
-        setCount(res.data.count ?? (res.data.results?.length ?? 0));
+    let cancelled = false;
+    const baseParams = { ...dateParams };
+    if (debouncedSearch) baseParams.search = debouncedSearch;
+    if (categoryFilter !== 'ALL') baseParams.category = categoryFilter;
+
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setSummaryLoading(true);
+          setError(null);
+        }
+
+        return Promise.all([
+          getExpenses({ ...baseParams, page }),
+          getExpenseSummary(baseParams)
+            .then((res) => ({ ok: true, data: res.data }))
+            .catch(() => ({ ok: false, data: null })),
+        ]);
       })
-      .catch(() => setError('Failed to load expenses.'))
-      .finally(() => setLoading(false));
-      
-    // Fetch summary
-    setSummaryLoading(true);
-    const summaryParams = buildParams();
-    delete summaryParams.page; // Summary applies to all pages
-    
-    getExpenseSummary(summaryParams)
-      .then(res => setSummary(res.data))
-      .catch(console.error)
-      .finally(() => setSummaryLoading(false));
+      .then(([listRes, summaryRes]) => {
+        if (cancelled) return;
+        const listData = listRes.data;
+        const rows = Array.isArray(listData) ? listData : (listData?.results || []);
+        setExpenses(rows);
+        setCount(Array.isArray(listData) ? listData.length : (listData?.count ?? rows.length));
+        if (summaryRes.ok) {
+          setSummary(summaryRes.data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Failed to load expenses.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+          setSummaryLoading(false);
+        }
+      });
 
-  }, [buildParams]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, categoryFilter, dateFilter, customStart, customEnd, page, retryTick]);
 
-  // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [debouncedSearch, categoryFilter]);
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+    setPage(1);
+  };
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const handleCategoryChange = (e) => {
+    setCategoryFilter(e.target.value);
+    setPage(1);
+  };
 
+  const handleDateFilterChange = (e) => {
+    setDateFilter(e.target.value);
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setCategoryFilter('ALL');
+    setDateFilter('All Time');
+    setCustomStart('');
+    setCustomEnd('');
+    setPage(1);
+  };
+
+  const selectedCategoryLabel =
+    categoryFilter === 'ALL'
+      ? 'All Categories'
+      : EXPENSE_CATEGORIES.find((c) => c.value === categoryFilter)?.label || categoryFilter;
+
+  const hasPanelFilter = categoryFilter !== 'ALL' || dateFilter !== 'All Time';
+  const hasAnyFilter = Boolean(debouncedSearch || hasPanelFilter);
   const totalPages = Math.max(1, Math.ceil(count / 50));
-  
-  const categoryBreakdown = summary?.category_breakdown || {};
-  const sortedCategories = Object.entries(categoryBreakdown).sort((a, b) => b[1] - a[1]);
-  const topCategory = sortedCategories.length > 0 ? sortedCategories[0][0] : 'None';
 
   return (
-    <div className="page-content page-content-wide">
-      <PageHeader 
-        title="Expenses"
-        description="Track your business expenses and operating costs."
-        action={
-          <button className="btn btn-primary" onClick={() => navigate('/expenses/new')}>
-            <Plus size={16} /> Add Expense
-          </button>
-        }
-      />
+    <div className="page-content exp-page">
+      <div className="exp-header-row">
+        <div className="exp-heading-group">
+          <span className="exp-heading-icon">
+            <ReceiptRupeeIcon size={24} />
+          </span>
+          <h1 className="exp-title">Expenses</h1>
+        </div>
 
-      {/* Summary Cards */}
-      <div className="card-grid">
-        <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-            <span style={{ color: 'var(--color-text-muted)', letterSpacing: '0.05em' }}>TOTAL EXPENSES</span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-danger)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : formatCurrency(summary?.total_expenses)}
-          </div>
-        </div>
-        <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-            <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>THIS MONTH</span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1 }}>
-            {summaryLoading ? '...' : formatCurrency(summary?.this_month)}
-          </div>
-        </div>
-        <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-            <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>TOP CATEGORY</span>
-          </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {summaryLoading ? '...' : topCategory}
-          </div>
-        </div>
+        <button
+          type="button"
+          className="exp-add-btn"
+          id="add-expense-btn"
+          onClick={() => navigate('/expenses/new')}
+        >
+          <Plus size={16} strokeWidth={2.2} />
+          <span>Add Expense</span>
+        </button>
       </div>
-      
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem', marginBottom: '2rem' }}>
-        <div className="card">
-          <div className="card-title">Category Breakdown</div>
-          {summaryLoading ? (
-             <div className="loading-state"><span className="spinner" /></div>
-          ) : sortedCategories.length === 0 ? (
-             <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>No expenses recorded.</div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-              {sortedCategories.map(([cat, amount]) => (
-                <div key={cat} style={{ border: '1px solid var(--color-border)', padding: '0.75rem', borderRadius: '6px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>{cat}</div>
-                  <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{formatCurrency(amount)}</div>
-                </div>
-              ))}
+
+      <section className="exp-summary-grid" aria-label="Expense summary metrics">
+        <div className="exp-stat-card">
+          <div className="exp-stat-icon exp-stat-icon--teal" aria-hidden="true">
+            <CoinsStackIcon />
+          </div>
+          <div className="exp-stat-body">
+            <div className="exp-stat-label">Total Expenses</div>
+            <div className={`exp-stat-value${summaryLoading && !summary ? ' exp-stat-value--loading' : ''}`}>
+              {formatCurrency(summary?.total_expenses)}
             </div>
-          )}
+          </div>
+          <ExpenseCardWave id="exp-wave-total" color="#3DD1B4" />
         </div>
-      </div>
 
-      <h2 className="section-title">ALL EXPENSES</h2>
+        <div className="exp-stat-card">
+          <div className="exp-stat-icon exp-stat-icon--blue" aria-hidden="true">
+            <Calendar size={18} strokeWidth={1.9} />
+          </div>
+          <div className="exp-stat-body">
+            <div className="exp-stat-label">This Month</div>
+            <div className={`exp-stat-value${summaryLoading && !summary ? ' exp-stat-value--loading' : ''}`}>
+              {formatCurrency(summary?.this_month)}
+            </div>
+          </div>
+          <ExpenseCardWave id="exp-wave-month" color="#5D9BF6" />
+        </div>
+      </section>
 
-      {/* Toolbar */}
-      <FilterBar>
-        <div className="search-bar">
-          <span className="search-bar-icon"><Search size={16} /></span>
+      <div className="exp-search-row">
+        <div className="exp-search-wrap">
+          <span className="exp-search-icon" aria-hidden="true">
+            <Search size={16} />
+          </span>
           <input
             id="expense-search"
-            className="form-input"
+            className="exp-search-input"
             type="text"
             placeholder="Search by description, paid to, ref no..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={handleSearchChange}
           />
         </div>
-        
-        <select 
-          className="form-input" 
-          value={categoryFilter} 
-          onChange={e => setCategoryFilter(e.target.value)}
-          style={{ width: 'auto', flex: '1 1 140px', minWidth: '130px' }}
-        >
-          <option value="ALL">All Categories</option>
-          {EXPENSE_CATEGORIES.map(c => (
-            <option key={c.value} value={c.value}>{c.label}</option>
-          ))}
-        </select>
-      </FilterBar>
 
-      {/* Error */}
-      {error && (
-        <div className="alert alert-error">{error}</div>
+        <button
+          type="button"
+          id="expense-filter-toggle"
+          className={`exp-filter-btn${showFilters ? ' is-open' : ''}`}
+          aria-label="Filter expenses"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters((open) => !open)}
+        >
+          <Filter size={18} strokeWidth={1.9} />
+          {hasPanelFilter && <span className="exp-filter-dot" aria-hidden="true" />}
+        </button>
+      </div>
+
+      {showFilters && (
+        <div className="exp-filter-panel" id="expense-filter-panel">
+          <div className="exp-filter-grid">
+            <label className="exp-filter-picker" title="Filter by category">
+              <Tag size={15} className="exp-filter-icon" aria-hidden="true" />
+              <span className="exp-filter-label">{selectedCategoryLabel}</span>
+              <ChevronDown size={15} className="exp-filter-chevron" aria-hidden="true" />
+              <select
+                id="expense-category-filter"
+                aria-label="Filter by category"
+                value={categoryFilter}
+                onChange={handleCategoryChange}
+                className="exp-filter-select"
+              >
+                <option value="ALL">All Categories</option>
+                {EXPENSE_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="exp-filter-picker" title="Filter by date range">
+              <Calendar size={15} className="exp-filter-icon" aria-hidden="true" />
+              <span className="exp-filter-label">{dateFilter}</span>
+              <ChevronDown size={15} className="exp-filter-chevron" aria-hidden="true" />
+              <select
+                id="expense-date-filter"
+                aria-label="Filter by date range"
+                value={dateFilter}
+                onChange={handleDateFilterChange}
+                className="exp-filter-select"
+              >
+                {DATE_FILTER_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {dateFilter === 'Custom Range' && (
+            <div className="exp-custom-range">
+              <input
+                type="date"
+                aria-label="Start date"
+                className="form-input exp-custom-date"
+                value={customStart}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <span className="exp-custom-sep">to</span>
+              <input
+                type="date"
+                aria-label="End date"
+                className="form-input exp-custom-date"
+                value={customEnd}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          )}
+
+          {hasPanelFilter && (
+            <div className="exp-filter-reset-row">
+              <button type="button" className="exp-filter-reset" onClick={handleResetFilters}>
+                Reset Filters
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* Loading */}
+      {error && (
+        <div className="alert alert-error" role="alert" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetry}>
+            Retry
+          </button>
+        </div>
+      )}
+
       {loading && (
         <div className="loading-state">
           <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
@@ -200,107 +453,120 @@ export default function Expenses() {
         </div>
       )}
 
-      {/* Table & Cards */}
       {!loading && !error && expenses.length === 0 && (
-        <EmptyState
-          icon={<Receipt size={48} />}
-          title={search || categoryFilter !== 'ALL' ? "No expenses found" : "NO EXPENSES RECORDED"}
-          message={
-            search || categoryFilter !== 'ALL'
-              ? "No results match your filters. Try adjusting them."
-              : 'Start recording your business expenses to understand your operating costs.'
-          }
-          action={<button className="btn btn-primary" onClick={() => navigate('/expenses/new')}>Add Expense</button>}
-        />
+        <div className="exp-empty">
+          <div className="exp-empty-icon-box" aria-hidden="true">
+            <ReceiptRupeeIcon size={32} />
+          </div>
+          <p className="exp-empty-title">
+            {hasAnyFilter ? 'No Expenses Found' : 'No Expenses Yet'}
+          </p>
+        </div>
       )}
 
       {!loading && !error && expenses.length > 0 && (
         <>
-          {/* Desktop Table View */}
-          <div className="desktop-only table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Category</th>
-                  <th>Description</th>
-                  <th>Paid To</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th>Ref No.</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expenses.map((exp) => (
-                  <tr key={exp.id} onClick={() => navigate(`/expenses/${exp.id}`)} style={{ opacity: exp.is_active ? 1 : 0.6 }}>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {new Date(exp.expense_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td>
-                      <span style={{
-                        display: 'inline-block', padding: '0.125rem 0.375rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600,
-                        backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-text)'
-                      }}>
-                        {exp.category}
-                      </span>
-                    </td>
-                    <td style={{ fontWeight: 500 }}>{exp.description}</td>
-                    <td>{exp.paid_to || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--color-danger)' }}>
-                      {formatCurrency(exp.amount)}
-                    </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{exp.reference_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
-                    <td>
-                      {!exp.is_active ? (
-                        <span className="badge badge-voided">VOIDED</span>
-                      ) : (
-                        <span className="badge badge-success">RECORDED</span>
-                      )}
-                    </td>
-                    <td>
-                      <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); navigate(`/expenses/${exp.id}`); }}>
-                        View
-                      </button>
-                    </td>
+          <div className="desktop-only exp-table-card">
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Paid To</th>
+                    <th style={{ textAlign: 'right' }}>Amount</th>
+                    <th>Ref No.</th>
+                    <th style={{ textAlign: 'center' }}>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {expenses.map((exp) => (
+                    <tr
+                      key={exp.id}
+                      onClick={() => navigate(`/expenses/${exp.id}`)}
+                      style={{ opacity: exp.is_active ? 1 : 0.6 }}
+                    >
+                      <td>{formatDateLabel(exp.expense_date)}</td>
+                      <td>
+                        <span className="exp-cat-pill">{exp.category}</span>
+                      </td>
+                      <td style={{ fontWeight: 500, whiteSpace: 'normal', maxWidth: '280px' }}>{exp.description}</td>
+                      <td>{exp.paid_to || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 600, color: '#f87171' }}>
+                        {formatCurrency(exp.amount)}
+                      </td>
+                      <td>{exp.reference_no || <span style={{ color: 'var(--color-text-faint)' }}>—</span>}</td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className={`exp-status-pill ${!exp.is_active ? 'exp-status-pill--voided' : 'exp-status-pill--recorded'}`}>
+                          {!exp.is_active ? 'VOIDED' : 'RECORDED'}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/expenses/${exp.id}`);
+                          }}
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {/* Mobile Card View */}
-          <div className="mobile-card-list">
+          <div className="mobile-card-list exp-records-list">
             {expenses.map((exp) => (
-              <div 
-                key={exp.id} 
-                className="mobile-card-item"
+              <div
+                key={exp.id}
+                className={`exp-record-card${!exp.is_active ? ' is-voided' : ''}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate(`/expenses/${exp.id}`)}
-                style={{ opacity: exp.is_active ? 1 : 0.6 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/expenses/${exp.id}`);
+                  }
+                }}
               >
-                <div className="mobile-card-header">
-                  <span style={{
-                    display: 'inline-block', padding: '0.125rem 0.375rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600,
-                    backgroundColor: 'rgba(255, 255, 255, 0.06)', color: 'var(--color-text-muted)'
-                  }}>
-                    {exp.category}
-                  </span>
-                  <div className="mobile-card-amount" style={{ color: 'var(--color-danger)' }}>
-                    {formatCurrency(exp.amount)}
-                  </div>
+                <div className="exp-record-top">
+                  <p className="exp-record-desc">{exp.description}</p>
+                  <span className="exp-record-amount">{formatCurrency(exp.amount)}</span>
                 </div>
 
-                <div className="mobile-card-row">
-                  <span style={{ fontWeight: 500, fontSize: '14px' }}>{exp.description}</span>
-                  <span className="mobile-card-subtitle">
-                    {new Date(exp.expense_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                <div className="exp-record-mid">
+                  <span className="exp-cat-pill">{exp.category}</span>
+                  <span className="exp-record-date">
+                    <Calendar size={12} aria-hidden="true" />
+                    <span>{formatDateLabel(exp.expense_date)}</span>
                   </span>
                 </div>
 
-                <div className="mobile-card-meta">
-                  {exp.paid_to && <span>Paid to: {exp.paid_to}</span>}
-                  {exp.reference_no && <span>Ref: {exp.reference_no}</span>}
-                  <span className={`badge ${!exp.is_active ? 'badge-voided' : 'badge-success'}`} style={{ marginLeft: 'auto' }}>
+                <div className="exp-record-meta">
+                  {exp.paid_to && (
+                    <span className="exp-record-chip">
+                      <User size={11} aria-hidden="true" />
+                      {exp.paid_to}
+                    </span>
+                  )}
+                  {exp.reference_no && (
+                    <span className="exp-record-chip">
+                      <Hash size={11} aria-hidden="true" />
+                      {exp.reference_no}
+                    </span>
+                  )}
+                  <span
+                    className={`exp-status-pill ${!exp.is_active ? 'exp-status-pill--voided' : 'exp-status-pill--recorded'}`}
+                    style={{ marginLeft: 'auto' }}
+                  >
                     {!exp.is_active ? 'VOIDED' : 'RECORDED'}
                   </span>
                 </div>
@@ -308,10 +574,10 @@ export default function Expenses() {
             ))}
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="pagination">
               <button
+                type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
@@ -320,6 +586,7 @@ export default function Expenses() {
               </button>
               <span className="pagination-info">Page {page} of {totalPages}</span>
               <button
+                type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}

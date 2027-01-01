@@ -1,0 +1,419 @@
+/* ── COAL INVOICE Add / Edit Expense Form ────────────────────── */
+
+.eform-page {
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 18px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Top Header ──────────────────────────────────────────────── */
+.eform-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.eform-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.eform-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.eform-back-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+.eform-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+/* ── Form Section Cards ──────────────────────────────────────── */
+.eform-card {
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 15px 18px;
+  margin-bottom: 14px;
+}
+
+.eform-card-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 11px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #e8eff1;
+  line-height: 1.25;
+}
+
+.eform-card-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.eform-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.eform-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dce5e8;
+  line-height: 1.3;
+}
+
+.eform-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.eform-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+/* ── Input Wrapper & Controls ────────────────────────────────── */
+.eform-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.eform-input-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.eform-select-chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9aa5ae;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.eform-input,
+.eform-select,
+.eform-textarea {
+  width: 100%;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 14px !important;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.eform-input,
+.eform-select {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 12px 0 38px !important;
+}
+
+.eform-select--plain {
+  padding-left: 12px !important;
+}
+
+.eform-date-input {
+  color-scheme: dark;
+  padding-right: 10px !important;
+}
+
+.eform-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.78;
+  cursor: pointer;
+}
+
+.eform-select {
+  padding-right: 34px !important;
+  background-image: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.eform-textarea {
+  height: auto !important;
+  min-height: 86px !important;
+  padding: 12px 14px !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.eform-input::placeholder,
+.eform-textarea::placeholder {
+  color: #7c8b93;
+}
+
+.eform-input:hover,
+.eform-select:hover,
+.eform-textarea:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.eform-input:focus,
+.eform-select:focus,
+.eform-textarea:focus {
+  border-color: #3dd1b4 !important;
+  background: #0d1418 !important;
+}
+
+.eform-row-2 .eform-input:not(.eform-date-input),
+.eform-row-2 .eform-select:not(.eform-select--plain) {
+  padding-left: 34px !important;
+}
+
+.eform-row-2 .eform-input-icon {
+  left: 10px;
+}
+
+.eform-link-btn {
+  margin-top: 6px;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: #10181c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #3dd1b4;
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.eform-link-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+}
+
+/* ── Bottom Actions ──────────────────────────────────────────── */
+.eform-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  margin-top: 4px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.eform-btn-cancel,
+.eform-btn-save {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eform-btn-cancel {
+  background: #0e1518;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4ecee;
+}
+
+.eform-btn-cancel:hover {
+  background: #141d22;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.eform-btn-save {
+  background: #98d8cd;
+  border: 1px solid rgba(152, 216, 205, 0.4);
+  color: #0b1416;
+}
+
+.eform-btn-save:hover:not(:disabled) {
+  background: #a8e1d7;
+}
+
+.eform-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.eform-archive-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ── Desktop & Tablet Refinements (>= 640px) ─────────────────── */
+@media (min-width: 640px) {
+  .eform-page {
+    padding-top: 26px;
+  }
+
+  .eform-card {
+    padding: 20px 22px 22px;
+  }
+
+  .eform-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .eform-btn-cancel {
+    min-width: 120px;
+  }
+
+  .eform-btn-save {
+    min-width: 180px;
+  }
+}
+
+/* ── Narrow Mobile Viewports (375px - 420px) ─────────────────── */
+@media (max-width: 420px) {
+  .eform-row-2 .eform-input,
+  .eform-row-2 .eform-select {
+    font-size: 12.5px !important;
+  }
+
+  .eform-row-2 .eform-input:not(.eform-date-input) {
+    padding-left: 30px !important;
+    padding-right: 8px !important;
+  }
+
+  .eform-row-2 .eform-input-icon {
+    left: 9px;
+  }
+
+  .eform-row-2 .eform-date-input {
+    font-size: 12.5px !important;
+    padding-left: 31px !important;
+    padding-right: 6px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .eform-page {
+    padding-top: 14px;
+  }
+
+  .eform-card {
+    padding: 15px 12px 16px;
+    border-radius: 14px;
+  }
+
+  .eform-row-2 {
+    gap: 8px;
+  }
+
+  .eform-actions {
+    gap: 8px;
+  }
+
+  .eform-btn-cancel,
+  .eform-btn-save {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+
+/* ── Sub-375px Viewports (e.g. 320px / 360px) ────────────────── */
+@media (max-width: 374px) {
+  .eform-row-2--collapse-374 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .eform-row-2--collapse-374 .eform-input,
+  .eform-row-2--collapse-374 .eform-select {
+    padding-left: 38px !important;
+    padding-right: 12px !important;
+    font-size: 14px !important;
+  }
+
+  .eform-row-2--collapse-374 .eform-date-input {
+    font-size: 14px !important;
+    padding-left: 38px !important;
+    padding-right: 10px !important;
+  }
+
+  .eform-row-2--collapse-374 .eform-input-icon {
+    left: 12px;
+  }
+}
+
+/* ── Ultra-Narrow Viewports (<= 359px, e.g. 320px) ───────────── */
+@media (max-width: 359px) {
+  .eform-row-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .eform-row-2 .eform-select--plain {
+    padding-left: 12px !important;
+    font-size: 14px !important;
+  }
+}

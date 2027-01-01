@@ -1,0 +1,613 @@
+/* ── COAL INVOICE Add / Edit / Detail Purchase Page ───────────── */
+
+.pform-page {
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 18px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Top Header ──────────────────────────────────────────────── */
+.pform-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pform-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pform-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.pform-back-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+.pform-title-block {
+  min-width: 0;
+  flex: 1;
+}
+
+.pform-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.pform-subtitle {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #8d9ca3;
+  line-height: 1.3;
+}
+
+.pform-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e6eef0;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.pform-edit-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+/* ── Unified Form Card ───────────────────────────────────────── */
+.pform-card {
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 16px 20px;
+  margin-bottom: 18px;
+}
+
+.pform-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pform-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pform-section-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8eff1;
+  line-height: 1.25;
+}
+
+.pform-section-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+/* ── Field Rows ──────────────────────────────────────────────── */
+.pform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pform-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dce5e8;
+  line-height: 1.3;
+}
+
+.pform-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.pform-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+/* ── Input Wrapper & Controls ────────────────────────────────── */
+.pform-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.pform-input-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pform-input-icon--top {
+  top: 14px;
+  transform: none;
+}
+
+.pform-select-chevron {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9aa5ae;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pform-input,
+.pform-select,
+.pform-textarea {
+  width: 100%;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 14px !important;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.pform-input,
+.pform-select {
+  height: 46px !important;
+  min-height: 46px !important;
+  padding: 0 12px 0 40px !important;
+}
+
+.pform-date-input {
+  color-scheme: dark;
+  padding-right: 12px !important;
+}
+
+.pform-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.78;
+  cursor: pointer;
+}
+
+.pform-select {
+  padding-right: 38px !important;
+  background-image: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.pform-select--placeholder {
+  color: #d7e1e4 !important;
+}
+
+.pform-textarea {
+  height: auto !important;
+  min-height: 88px !important;
+  padding: 12px 14px 12px 40px !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.pform-input::placeholder,
+.pform-textarea::placeholder {
+  color: #7c8b93;
+}
+
+.pform-input:hover,
+.pform-select:hover,
+.pform-textarea:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.pform-input:focus,
+.pform-select:focus,
+.pform-textarea:focus {
+  border-color: #3dd1b4 !important;
+  background: #0d1418 !important;
+}
+
+.pform-input.error,
+.pform-select.error,
+.pform-textarea.error {
+  border-color: #ef4444 !important;
+}
+
+/* ── Supplier Dropdown + Quick Add Button ────────────────────── */
+.pform-supplier-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pform-supplier-select-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.pform-supplier-add-btn {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.pform-supplier-add-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+  color: #3dd1b4;
+}
+
+/* ── Calculated Readonly Boxes ───────────────────────────────── */
+.pform-computed-box {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 12px 0 38px;
+  border-radius: 10px;
+  background: #090f12;
+  border: 1px dashed rgba(255, 255, 255, 0.13);
+  color: #dfe8eb;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pform-computed-box--empty {
+  color: #7c8b93;
+  font-weight: 400;
+}
+
+.pform-computed-box--total {
+  border-style: solid;
+  border-color: rgba(61, 209, 180, 0.42);
+  background: rgba(16, 76, 68, 0.24);
+  color: #46dfc2;
+  font-weight: 700;
+}
+
+.pform-row-2 .pform-input {
+  padding-left: 36px !important;
+  padding-right: 10px !important;
+}
+
+.pform-row-2 .pform-input-icon {
+  left: 11px;
+}
+
+/* ── Bottom Actions ──────────────────────────────────────────── */
+.pform-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pform-btn-cancel,
+.pform-btn-save {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pform-btn-cancel {
+  background: #0e1518;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4ecee;
+}
+
+.pform-btn-cancel:hover {
+  background: #141d22;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.pform-btn-save {
+  background: #98d8cd;
+  border: 1px solid rgba(152, 216, 205, 0.4);
+  color: #0b1416;
+}
+
+.pform-btn-save:hover:not(:disabled) {
+  background: #a8e1d7;
+}
+
+.pform-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ── Detail View Mode Rows ───────────────────────────────────── */
+.pform-detail-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pform-detail-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pform-detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.pform-detail-label {
+  font-size: 13px;
+  color: #8f9ea5;
+  line-height: 1.4;
+}
+
+.pform-detail-value {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #f1f5f6;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.pform-detail-value--accent {
+  color: #3dd1b4;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.pform-notes-text {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #c9d4d8;
+}
+
+.pform-archive-bar {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ── Quick Add Supplier Modal ────────────────────────────────── */
+.pform-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 9, 0.78);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.pform-modal-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, #131c20 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 18px 16px 20px;
+}
+
+.pform-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pform-modal-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #f2f5f6;
+}
+
+.pform-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #c2cdd2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pform-modal-close:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #ffffff;
+}
+
+/* ── Desktop & Tablet Refinements (>= 640px) ─────────────────── */
+@media (min-width: 640px) {
+  .pform-page {
+    padding-top: 26px;
+  }
+
+  .pform-card {
+    padding: 22px 24px 24px;
+  }
+
+  .pform-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .pform-btn-cancel {
+    min-width: 120px;
+  }
+
+  .pform-btn-save {
+    min-width: 180px;
+  }
+}
+
+/* ── Narrow Mobile Viewports (360px - 400px) ─────────────────── */
+@media (max-width: 400px) {
+  .pform-row-2 .pform-input {
+    font-size: 13px !important;
+    padding-left: 33px !important;
+    padding-right: 8px !important;
+  }
+
+  .pform-row-2 .pform-input-icon {
+    left: 10px;
+  }
+
+  .pform-row-2 .pform-computed-box {
+    font-size: 12.5px !important;
+    padding-left: 33px;
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pform-page {
+    padding-top: 14px;
+  }
+
+  .pform-card {
+    padding: 15px 12px 16px;
+    border-radius: 14px;
+  }
+
+  .pform-row-2 {
+    gap: 8px;
+  }
+
+  .pform-actions {
+    gap: 8px;
+  }
+
+  .pform-btn-cancel,
+  .pform-btn-save {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+
+/* ── Ultra-Narrow Viewports (<= 359px, e.g. 320px) ───────────── */
+@media (max-width: 359px) {
+  .pform-row-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .pform-row-2 .pform-input {
+    padding-left: 40px !important;
+    padding-right: 12px !important;
+    font-size: 14px !important;
+  }
+
+  .pform-row-2 .pform-input-icon {
+    left: 13px;
+  }
+
+  .pform-computed-box {
+    padding-left: 40px;
+    font-size: 13.5px !important;
+  }
+
+  .pform-detail-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}

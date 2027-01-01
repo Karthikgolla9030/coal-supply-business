@@ -1,8 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import FormField from '../components/FormField';
-import StatusBadge from '../components/StatusBadge';
-import PageHeader from '../components/layout/PageHeader';
 import {
   getPurchase,
   createPurchase,
@@ -10,11 +7,38 @@ import {
   archivePurchase,
 } from '../api/purchases';
 import { getSuppliers, createSupplier } from '../api/suppliers';
-import { ArrowLeft, Save, Edit2, AlertCircle, Plus, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Save,
+  Edit2,
+  Plus,
+  X,
+  ShoppingCart,
+  Calendar,
+  User,
+  ChevronDown,
+  FileText,
+  Hash,
+  Truck,
+  Layers,
+  IndianRupee,
+  Percent,
+  Tag,
+  Phone,
+  MapPin,
+} from 'lucide-react';
 import { INDIAN_STATES } from '../utils/states';
+import './PurchaseForm.css';
 
-const EMPTY_PURCHASE = {
-  purchase_date: new Date().toISOString().split('T')[0],
+const toLocalIsoDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const createEmptyPurchase = () => ({
+  purchase_date: toLocalIsoDate(),
   supplier: '',
   purchase_order_no: '',
   serial_no: '',
@@ -23,13 +47,35 @@ const EMPTY_PURCHASE = {
   rate_per_ton: '',
   gst_rate: '',
   notes: '',
-};
+});
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount || 0);
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    const parsed = new Date(Number(y), Number(m) - 1, Number(d));
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 };
 
 function extractErrors(data) {
@@ -41,7 +87,24 @@ function extractErrors(data) {
   return errors;
 }
 
-// ── Add Supplier Modal ───────────────────────────────────────
+function PurchaseIconField({ label, id, required, icon, error, children }) {
+  return (
+    <div className="pform-field">
+      <label className="pform-label" htmlFor={id}>
+        {label}
+        {required && <span className="required">*</span>}
+      </label>
+      <div className="pform-input-wrap">
+        <span className="pform-input-icon" aria-hidden="true">
+          {icon}
+        </span>
+        {children}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </div>
+  );
+}
+
 function AddSupplierModal({ isOpen, onClose, onCreated }) {
   const [form, setForm] = useState({ name: '', phone: '', state: '', gstin: '' });
   const [loading, setLoading] = useState(false);
@@ -56,46 +119,121 @@ function AddSupplierModal({ isOpen, onClose, onCreated }) {
     setErrors({});
     setAlert(null);
     createSupplier(form)
-      .then(res => {
+      .then((res) => {
         onCreated(res.data);
         onClose();
         setForm({ name: '', phone: '', state: '', gstin: '' });
       })
-      .catch(err => {
+      .catch((err) => {
         const errorData = err.response?.data;
         if (errorData?.detail) setAlert({ type: 'error', message: errorData.detail });
         else if (errorData) setErrors(extractErrors(errorData));
+        else setAlert({ type: 'error', message: 'Failed to create supplier.' });
       })
       .finally(() => setLoading(false));
   };
 
   return (
-    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '500px', margin: '1rem', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <h2 className="section-title" style={{ margin: 0 }}>Add New Supplier</h2>
-          <button className="btn btn-secondary btn-sm" onClick={onClose}><X size={16} /></button>
+    <div className="pform-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="add-supplier-modal-title">
+      <div className="pform-modal-card">
+        <div className="pform-modal-header">
+          <h2 id="add-supplier-modal-title" className="pform-modal-title">
+            <Truck size={17} className="pform-section-icon" aria-hidden="true" />
+            <span>Add New Supplier</span>
+          </h2>
+          <button type="button" className="pform-modal-close" aria-label="Close modal" onClick={onClose}>
+            <X size={16} />
+          </button>
         </div>
-        
+
         {alert && <div className={`alert alert-${alert.type}`}>{alert.message}</div>}
-        
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <FormField label="Supplier Name" name="name" id="sup_name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required error={errors.name} />
-          <FormField label="Phone Number" name="phone" id="sup_phone" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} error={errors.phone} />
-          <FormField label="GSTIN (Optional)" name="gstin" id="sup_gstin" value={form.gstin} onChange={e => setForm({...form, gstin: e.target.value})} error={errors.gstin} />
-          
-          <div className="form-field">
-            <label htmlFor="sup_state">State</label>
-            <select name="state" id="sup_state" className="form-input" value={form.state} onChange={e => setForm({...form, state: e.target.value})}>
-              <option value="">Select State</option>
-              {INDIAN_STATES.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
-            </select>
+
+        <form onSubmit={handleSubmit} className="pform-section">
+          <PurchaseIconField
+            label="Supplier Name"
+            id="sup_name"
+            required
+            icon={<User size={16} />}
+            error={errors.name}
+          >
+            <input
+              type="text"
+              id="sup_name"
+              name="name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="e.g. ABC Coal Traders"
+              required
+              className={`pform-input${errors.name ? ' error' : ''}`}
+            />
+          </PurchaseIconField>
+
+          <PurchaseIconField
+            label="Phone Number"
+            id="sup_phone"
+            icon={<Phone size={16} />}
+            error={errors.phone}
+          >
+            <input
+              type="tel"
+              inputMode="tel"
+              id="sup_phone"
+              name="phone"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="e.g. 9876543210"
+              className={`pform-input${errors.phone ? ' error' : ''}`}
+            />
+          </PurchaseIconField>
+
+          <PurchaseIconField
+            label="GSTIN (Optional)"
+            id="sup_gstin"
+            icon={<FileText size={16} />}
+            error={errors.gstin}
+          >
+            <input
+              type="text"
+              id="sup_gstin"
+              name="gstin"
+              value={form.gstin}
+              onChange={(e) => setForm({ ...form, gstin: e.target.value })}
+              placeholder="e.g. 29AAAAA0000A1Z5"
+              maxLength={15}
+              className={`pform-input${errors.gstin ? ' error' : ''}`}
+            />
+          </PurchaseIconField>
+
+          <div className="pform-field">
+            <label className="pform-label" htmlFor="sup_state">State</label>
+            <div className="pform-input-wrap">
+              <span className="pform-input-icon" aria-hidden="true">
+                <MapPin size={16} />
+              </span>
+              <select
+                name="state"
+                id="sup_state"
+                className={`pform-select${!form.state ? ' pform-select--placeholder' : ''}`}
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+              >
+                <option value="">Select State</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s.name} value={s.name}>{s.name}</option>
+                ))}
+              </select>
+              <span className="pform-select-chevron" aria-hidden="true">
+                <ChevronDown size={16} />
+              </span>
+            </div>
           </div>
-          
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Supplier'}
+
+          <div className="pform-actions" style={{ marginTop: '6px' }}>
+            <button type="button" className="pform-btn-cancel" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="pform-btn-save" disabled={loading}>
+              {loading ? <><span className="spinner" /> Saving…</> : <><Save size={16} /> Save Supplier</>}
             </button>
           </div>
         </form>
@@ -104,8 +242,6 @@ function AddSupplierModal({ isOpen, onClose, onCreated }) {
   );
 }
 
-
-// ── Purchase Form / Detail ───────────────────────────────────
 export default function PurchaseDetailPage() {
   const { id } = useParams();
   const isNew = id === 'new';
@@ -113,15 +249,9 @@ export default function PurchaseDetailPage() {
 
   const [editing, setEditing] = useState(isNew);
   const [purchase, setPurchase] = useState(null);
-  
-  const [form, setForm] = useState(EMPTY_PURCHASE);
-  
-  // Computed fields purely for display during edit
-  const [computed, setComputed] = useState({ purchase_amount: null, gst_amount: null, total_amount: null });
+  const [form, setForm] = useState(createEmptyPurchase);
 
   const [suppliers, setSuppliers] = useState([]);
-  const [supplierSearch, setSupplierSearch] = useState('');
-  
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -129,55 +259,106 @@ export default function PurchaseDetailPage() {
 
   const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
-  
-  // Load initial data
+
   useEffect(() => {
+    let cancelled = false;
+
     getSuppliers({ is_active: 'true', limit: 100 })
-      .then(res => setSuppliers(res.data.results || res.data))
+      .then((res) => {
+        if (!cancelled) setSuppliers(res.data.results || res.data || []);
+      })
       .catch(console.error);
 
-    if (!isNew) {
-      setLoading(true);
-      getPurchase(id)
-        .then(res => {
-          setPurchase(res.data);
-          setForm({
-            ...res.data,
-            quantity_tons: res.data.quantity_tons || '',
-            rate_per_ton: res.data.rate_per_ton || '',
-            gst_rate: res.data.gst_rate || '',
-          });
-        })
-        .catch(err => setAlert({ type: 'error', message: 'Failed to load purchase details.' }))
-        .finally(() => setLoading(false));
+    if (isNew) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setEditing(true);
+          setPurchase(null);
+          setForm(createEmptyPurchase());
+          setLoading(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
+
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setEditing(false);
+          setLoading(true);
+        }
+        return getPurchase(id);
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setPurchase(res.data);
+        setForm({
+          ...res.data,
+          quantity_tons: res.data.quantity_tons || '',
+          rate_per_ton: res.data.rate_per_ton || '',
+          gst_rate: res.data.gst_rate || '',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAlert({ type: 'error', message: 'Failed to load purchase details.' });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id, isNew]);
 
-  // Recalculate computed amounts locally
-  useEffect(() => {
+  const computed = useMemo(() => {
     if (form.quantity_tons === '' || form.rate_per_ton === '') {
-      setComputed({ purchase_amount: null, gst_amount: null, total_amount: null });
-      return;
+      return { purchase_amount: null, gst_amount: null, total_amount: null };
     }
-    
+
     const qty = parseFloat(form.quantity_tons) || 0;
     const rate = parseFloat(form.rate_per_ton) || 0;
     const gstRate = parseFloat(form.gst_rate) || 0;
-    
+
     const pAmt = qty * rate;
     const gAmt = pAmt * (gstRate / 100);
     const tAmt = pAmt + gAmt;
-    
-    setComputed({
+
+    return {
       purchase_amount: pAmt,
       gst_amount: gAmt,
-      total_amount: tAmt
-    });
+      total_amount: tAmt,
+    };
   }, [form.quantity_tons, form.rate_per_ton, form.gst_rate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+  };
+
+  const handleCancel = () => {
+    if (isNew) {
+      navigate('/purchases');
+    } else {
+      if (purchase) {
+        setForm({
+          ...purchase,
+          quantity_tons: purchase.quantity_tons || '',
+          rate_per_ton: purchase.rate_per_ton || '',
+          gst_rate: purchase.gst_rate || '',
+        });
+      }
+      setEditing(false);
+      setErrors({});
+      setAlert(null);
+    }
   };
 
   const handleSave = (e) => {
@@ -188,19 +369,19 @@ export default function PurchaseDetailPage() {
     const payload = { ...form };
 
     if (!payload.supplier) {
-      setErrors(prev => ({ ...prev, supplier: 'Supplier is required.' }));
+      setErrors((prev) => ({ ...prev, supplier: 'Supplier is required.' }));
       setAlert({ type: 'error', message: 'Please select a supplier.' });
       return;
     }
 
     if (payload.quantity_tons === '' || payload.quantity_tons === null || Number(payload.quantity_tons) <= 0) {
-      setErrors(prev => ({ ...prev, quantity_tons: 'Quantity must be greater than 0.' }));
+      setErrors((prev) => ({ ...prev, quantity_tons: 'Quantity must be greater than 0.' }));
       setAlert({ type: 'error', message: 'Please enter a valid coal quantity in tons.' });
       return;
     }
 
     if (payload.rate_per_ton === '' || payload.rate_per_ton === null || Number(payload.rate_per_ton) < 0) {
-      setErrors(prev => ({ ...prev, rate_per_ton: 'Rate must be 0 or greater.' }));
+      setErrors((prev) => ({ ...prev, rate_per_ton: 'Rate must be 0 or greater.' }));
       setAlert({ type: 'error', message: 'Please enter a valid rate per ton.' });
       return;
     }
@@ -210,20 +391,20 @@ export default function PurchaseDetailPage() {
     }
 
     setSaving(true);
-    
+
     const request = isNew ? createPurchase(payload) : updatePurchase(id, payload);
-    
+
     request
-      .then(res => {
+      .then((res) => {
         setPurchase(res.data);
+        setEditing(false);
         if (isNew) {
           navigate(`/purchases/${res.data.id}`, { replace: true });
         } else {
-          setEditing(false);
           setAlert({ type: 'success', message: 'Purchase updated successfully.' });
         }
       })
-      .catch(err => {
+      .catch((err) => {
         const errorData = err.response?.data;
         if (errorData?.detail) {
           setAlert({ type: 'error', message: errorData.detail });
@@ -243,199 +424,482 @@ export default function PurchaseDetailPage() {
     setSaving(true);
     archivePurchase(id)
       .then(() => navigate('/purchases'))
-      .catch(err => {
+      .catch(() => {
         setAlert({ type: 'error', message: 'Failed to archive.' });
         setSaving(false);
       });
   };
 
-  if (loading) return <div className="page-content loading-state"><span className="spinner" /> Loading…</div>;
+  if (loading) {
+    return (
+      <div className="page-content loading-state">
+        <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
+        Loading…
+      </div>
+    );
+  }
+
+  const pageTitle = isNew
+    ? 'Add Purchase'
+    : editing
+      ? `Edit Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`
+      : `Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`;
 
   return (
-    <div className="page-content" style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <button className="btn btn-secondary btn-sm" onClick={() => navigate('/purchases')} style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={16} /> Back to Purchases
-      </button>
+    <div className="page-content pform-page">
+      <div className="pform-header">
+        <div className="pform-header-left">
+          <button
+            type="button"
+            className="pform-back-btn"
+            aria-label="Back to purchases"
+            onClick={() => navigate('/purchases')}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="pform-title-block">
+            <h1 className="pform-title">{pageTitle}</h1>
+            {!isNew && !editing && purchase?.purchase_date && (
+              <p className="pform-subtitle">Recorded on {formatDateLabel(purchase.purchase_date)}</p>
+            )}
+          </div>
+        </div>
 
-      <PageHeader
-        title={isNew ? 'Add Purchase' : `Purchase ${purchase.purchase_order_no || `#${purchase.id}`}`}
-        description={!isNew ? `Recorded on ${new Date(purchase.purchase_date).toLocaleDateString()}` : null}
-        action={
-          !isNew && !editing && purchase.is_active && (
-            <button className="btn btn-secondary" onClick={() => setEditing(true)}>
-              <Edit2 size={16} /> Edit
-            </button>
-          )
-        }
-      />
+        {!isNew && !editing && purchase?.is_active && (
+          <button type="button" className="pform-edit-btn" onClick={() => setEditing(true)}>
+            <Edit2 size={14} />
+            <span>Edit</span>
+          </button>
+        )}
+      </div>
 
-      {alert && <div className={`alert alert-${alert.type}`} style={{ marginBottom: '1.5rem' }}>{alert.message}</div>}
-      
-      {!isNew && !purchase.is_active && (
-        <div className="alert alert-warning" style={{ marginBottom: '1.5rem' }}>This purchase is archived and cannot be edited.</div>
+      {alert && (
+        <div className={`alert alert-${alert.type}`} role="alert" style={{ marginBottom: '16px' }}>
+          {alert.message}
+        </div>
+      )}
+
+      {!isNew && purchase && !purchase.is_active && (
+        <div className="alert alert-warning" style={{ marginBottom: '16px' }}>
+          This purchase is archived and cannot be edited.
+        </div>
       )}
 
       {editing ? (
-        <form className="card" onSubmit={handleSave}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            
-            {/* PURCHASE DETAILS */}
-            <div>
-              <h2 className="section-title">Purchase Details</h2>
-              <div className="form-grid">
-                <FormField type="date" label="Purchase Date" name="purchase_date" id="purchase_date" value={form.purchase_date} onChange={handleChange} required error={errors.purchase_date} />
-                
-                <div className="form-field">
-                  <label htmlFor="supplier">Supplier <span className="required">*</span></label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <select 
-                      name="supplier" 
-                      id="supplier" 
-                      className="form-input" 
-                      value={form.supplier} 
-                      onChange={handleChange} 
-                      required 
-                      style={{ flex: 1 }}
+        <form onSubmit={handleSave}>
+          <div className="pform-card">
+            <div className="pform-sections">
+              {/* A. Purchase Details */}
+              <div className="pform-section">
+                <div className="pform-section-header">
+                  <ShoppingCart size={18} className="pform-section-icon" aria-hidden="true" />
+                  <span>Purchase Details</span>
+                </div>
+
+                <PurchaseIconField
+                  label="Purchase Date"
+                  id="purchase_date"
+                  required
+                  icon={<Calendar size={16} />}
+                  error={errors.purchase_date}
+                >
+                  <input
+                    type="date"
+                    id="purchase_date"
+                    name="purchase_date"
+                    value={form.purchase_date}
+                    onChange={handleChange}
+                    required
+                    className={`pform-input pform-date-input${errors.purchase_date ? ' error' : ''}`}
+                  />
+                </PurchaseIconField>
+
+                <div className="pform-field">
+                  <label className="pform-label" htmlFor="supplier">
+                    Supplier <span className="required">*</span>
+                  </label>
+                  <div className="pform-supplier-row">
+                    <div className="pform-supplier-select-col">
+                      <div className="pform-input-wrap">
+                        <span className="pform-input-icon" aria-hidden="true">
+                          <User size={16} />
+                        </span>
+                        <select
+                          name="supplier"
+                          id="supplier"
+                          className={`pform-select${!form.supplier ? ' pform-select--placeholder' : ''}${errors.supplier ? ' error' : ''}`}
+                          value={form.supplier}
+                          onChange={handleChange}
+                          required
+                        >
+                          <option value="">Select Supplier</option>
+                          {suppliers.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="pform-select-chevron" aria-hidden="true">
+                          <ChevronDown size={16} />
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="pform-supplier-add-btn"
+                      onClick={() => setShowSupplierModal(true)}
+                      title="Add New Supplier"
+                      aria-label="Add New Supplier"
                     >
-                      <option value="">Select Supplier</option>
-                      {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
-                    <button type="button" className="btn btn-secondary" onClick={() => setShowSupplierModal(true)} title="Add New Supplier">
-                      <Plus size={16} />
+                      <Plus size={18} />
                     </button>
                   </div>
-                  {errors.supplier && <div className="error-msg">{errors.supplier}</div>}
+                  {errors.supplier && <p className="form-error">{errors.supplier}</p>}
                 </div>
 
-                <FormField label="Purchase Order No." name="purchase_order_no" id="purchase_order_no" value={form.purchase_order_no} onChange={handleChange} error={errors.purchase_order_no} placeholder="e.g. PO-1025" />
-                <FormField label="Serial No." name="serial_no" id="serial_no" value={form.serial_no} onChange={handleChange} error={errors.serial_no} placeholder="e.g. SN-001" />
-              </div>
-            </div>
+                <div className="pform-row-2">
+                  <PurchaseIconField
+                    label="Purchase Order No."
+                    id="purchase_order_no"
+                    icon={<FileText size={16} />}
+                    error={errors.purchase_order_no}
+                  >
+                    <input
+                      type="text"
+                      id="purchase_order_no"
+                      name="purchase_order_no"
+                      value={form.purchase_order_no}
+                      onChange={handleChange}
+                      placeholder="e.g. PO-1025"
+                      className={`pform-input${errors.purchase_order_no ? ' error' : ''}`}
+                    />
+                  </PurchaseIconField>
 
-            {/* DELIVERY DETAILS */}
-            <div>
-              <h2 className="section-title">Delivery Details</h2>
-              <div className="form-grid">
-                <FormField label="Truck No." name="truck_no" id="truck_no" value={form.truck_no} onChange={handleChange} error={errors.truck_no} placeholder="e.g. AP 40 XY 1234" />
-                <FormField type="number" step="0.001" min="0.001" label="Coal Quantity (Tons)" name="quantity_tons" id="quantity_tons" value={form.quantity_tons} onChange={handleChange} required error={errors.quantity_tons} placeholder="Enter quantity in tons" />
+                  <PurchaseIconField
+                    label="Serial No."
+                    id="serial_no"
+                    icon={<Hash size={16} />}
+                    error={errors.serial_no}
+                  >
+                    <input
+                      type="text"
+                      id="serial_no"
+                      name="serial_no"
+                      value={form.serial_no}
+                      onChange={handleChange}
+                      placeholder="e.g. SN-001"
+                      className={`pform-input${errors.serial_no ? ' error' : ''}`}
+                    />
+                  </PurchaseIconField>
+                </div>
               </div>
-            </div>
 
-            {/* PRICING */}
-            <div>
-              <h2 className="section-title">Pricing</h2>
-              <div className="form-grid" style={{ alignItems: 'flex-start' }}>
-                <FormField type="number" step="0.01" min="0" label="Rate per Ton" name="rate_per_ton" id="rate_per_ton" value={form.rate_per_ton} onChange={handleChange} required error={errors.rate_per_ton} placeholder="Enter rate per ton" />
-                
-                <div className="form-field">
-                  <label>Purchase Amount</label>
-                  <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', border: '1px dashed var(--color-border)', color: computed.purchase_amount === null ? 'var(--color-text-muted)' : 'inherit' }}>
-                    {computed.purchase_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.purchase_amount)}
+              {/* B. Delivery Details */}
+              <div className="pform-section">
+                <div className="pform-section-header">
+                  <Truck size={18} className="pform-section-icon" aria-hidden="true" />
+                  <span>Delivery Details</span>
+                </div>
+
+                <PurchaseIconField
+                  label="Truck No."
+                  id="truck_no"
+                  icon={<Truck size={16} />}
+                  error={errors.truck_no}
+                >
+                  <input
+                    type="text"
+                    id="truck_no"
+                    name="truck_no"
+                    value={form.truck_no}
+                    onChange={handleChange}
+                    placeholder="e.g. AP 40 XY 1234"
+                    className={`pform-input${errors.truck_no ? ' error' : ''}`}
+                  />
+                </PurchaseIconField>
+
+                <PurchaseIconField
+                  label="Coal Quantity (Tons)"
+                  id="quantity_tons"
+                  required
+                  icon={<Layers size={16} />}
+                  error={errors.quantity_tons}
+                >
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.001"
+                    min="0.001"
+                    id="quantity_tons"
+                    name="quantity_tons"
+                    value={form.quantity_tons}
+                    onChange={handleChange}
+                    placeholder="Enter quantity in tons"
+                    required
+                    className={`pform-input${errors.quantity_tons ? ' error' : ''}`}
+                  />
+                </PurchaseIconField>
+              </div>
+
+              {/* C. Pricing */}
+              <div className="pform-section">
+                <div className="pform-section-header">
+                  <Tag size={18} className="pform-section-icon" aria-hidden="true" />
+                  <span>Pricing</span>
+                </div>
+
+                <PurchaseIconField
+                  label="Rate per Ton"
+                  id="rate_per_ton"
+                  required
+                  icon={<IndianRupee size={16} />}
+                  error={errors.rate_per_ton}
+                >
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    id="rate_per_ton"
+                    name="rate_per_ton"
+                    value={form.rate_per_ton}
+                    onChange={handleChange}
+                    placeholder="Enter rate per ton"
+                    required
+                    className={`pform-input${errors.rate_per_ton ? ' error' : ''}`}
+                  />
+                </PurchaseIconField>
+
+                <div className="pform-row-2">
+                  <PurchaseIconField
+                    label="GST Rate (%)"
+                    id="gst_rate"
+                    icon={<Percent size={16} />}
+                    error={errors.gst_rate}
+                  >
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0"
+                      id="gst_rate"
+                      name="gst_rate"
+                      value={form.gst_rate}
+                      onChange={handleChange}
+                      placeholder="Enter GST rate"
+                      className={`pform-input${errors.gst_rate ? ' error' : ''}`}
+                    />
+                  </PurchaseIconField>
+
+                  <div className="pform-field">
+                    <label className="pform-label">GST Amount</label>
+                    <div className="pform-input-wrap">
+                      <span className="pform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_gst_amount"
+                        className={`pform-computed-box${computed.gst_amount === null ? ' pform-computed-box--empty' : ''}`}
+                      >
+                        {computed.gst_amount === null ? 'Calculated amount' : formatCurrency(computed.gst_amount)}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <FormField type="number" step="0.01" min="0" label="GST Rate (%)" name="gst_rate" id="gst_rate" value={form.gst_rate} onChange={handleChange} error={errors.gst_rate} placeholder="Enter GST rate" />
-                
-                <div className="form-field">
-                  <label>GST Amount</label>
-                  <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', border: '1px dashed var(--color-border)', color: computed.gst_amount === null ? 'var(--color-text-muted)' : 'inherit' }}>
-                    {computed.gst_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.gst_amount)}
+                <div className="pform-row-2">
+                  <div className="pform-field">
+                    <label className="pform-label">Purchase Amount</label>
+                    <div className="pform-input-wrap">
+                      <span className="pform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_purchase_amount"
+                        className={`pform-computed-box${computed.purchase_amount === null ? ' pform-computed-box--empty' : ''}`}
+                      >
+                        {computed.purchase_amount === null ? 'Calculated amount' : formatCurrency(computed.purchase_amount)}
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                <div className="form-field span-2">
-                  <label>Total Amount</label>
-                  <div className="form-input" style={{ backgroundColor: computed.total_amount === null ? 'var(--color-bg-subtle)' : 'var(--color-primary-light)', color: computed.total_amount === null ? 'var(--color-text-muted)' : 'var(--color-primary)', border: computed.total_amount === null ? '1px dashed var(--color-border)' : '1px solid var(--color-primary)', fontWeight: computed.total_amount === null ? 'normal' : 600, fontSize: computed.total_amount === null ? '1rem' : '1.1rem' }}>
-                    {computed.total_amount === null ? 'Enter quantity and rate' : formatCurrency(computed.total_amount)}
+                  <div className="pform-field">
+                    <label className="pform-label">Total Amount</label>
+                    <div className="pform-input-wrap">
+                      <span className="pform-input-icon" aria-hidden="true">
+                        <IndianRupee size={16} />
+                      </span>
+                      <div
+                        id="computed_total_amount"
+                        className={`pform-computed-box${
+                          computed.total_amount === null
+                            ? ' pform-computed-box--empty'
+                            : ' pform-computed-box--total'
+                        }`}
+                      >
+                        {computed.total_amount === null ? 'Calculated amount' : formatCurrency(computed.total_amount)}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* ADDITIONAL */}
-            <div>
-              <h2 className="section-title">Additional Information</h2>
-              <FormField label="Notes" name="notes" id="notes" as="textarea" value={form.notes} onChange={handleChange} error={errors.notes} />
-            </div>
+              {/* D. Additional Information */}
+              <div className="pform-section">
+                <div className="pform-section-header">
+                  <FileText size={18} className="pform-section-icon" aria-hidden="true" />
+                  <span>Additional Information</span>
+                </div>
 
+                <div className="pform-field">
+                  <label className="pform-label" htmlFor="notes">Notes</label>
+                  <div className="pform-input-wrap">
+                    <span className="pform-input-icon pform-input-icon--top" aria-hidden="true">
+                      <FileText size={16} />
+                    </span>
+                    <textarea
+                      id="notes"
+                      name="notes"
+                      value={form.notes}
+                      onChange={handleChange}
+                      placeholder="Additional notes (optional)"
+                      className={`pform-textarea${errors.notes ? ' error' : ''}`}
+                    />
+                  </div>
+                  {errors.notes && <p className="form-error">{errors.notes}</p>}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
-            {!isNew && <button type="button" className="btn btn-secondary" onClick={() => { setEditing(false); setErrors({}); setAlert(null); }}>Cancel</button>}
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? <span className="spinner" /> : <><Save size={16} /> Save Purchase</>}
+          <div className="pform-actions">
+            <button type="button" className="pform-btn-cancel" onClick={handleCancel}>
+              Cancel
+            </button>
+            <button type="submit" className="pform-btn-save" disabled={saving} id="save-purchase-btn">
+              {saving ? (
+                <><span className="spinner" /> Saving…</>
+              ) : (
+                <><Save size={16} /> Save Purchase</>
+              )}
             </button>
           </div>
         </form>
-      ) : (
-        <div className="card">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            
-            {/* VIEW MODE */}
-            <div>
-              <h2 className="section-title">Purchase Details</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Supplier</span><span className="detail-value">{purchase.supplier_name}</span></div>
-                <div className="detail-row"><span className="detail-label">Purchase Date</span><span className="detail-value">{new Date(purchase.purchase_date).toLocaleDateString()}</span></div>
-                <div className="detail-row"><span className="detail-label">Purchase Order No.</span><span className="detail-value">{purchase.purchase_order_no || '—'}</span></div>
-                <div className="detail-row"><span className="detail-label">Serial No.</span><span className="detail-value">{purchase.serial_no || '—'}</span></div>
+      ) : purchase ? (
+        <div className="pform-card">
+          <div className="pform-sections">
+            <div className="pform-section">
+              <div className="pform-section-header">
+                <ShoppingCart size={18} className="pform-section-icon" aria-hidden="true" />
+                <span>Purchase Details</span>
+              </div>
+              <div className="pform-detail-list">
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Supplier</span>
+                  <span className="pform-detail-value">{purchase.supplier_name}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Purchase Date</span>
+                  <span className="pform-detail-value">{formatDateLabel(purchase.purchase_date)}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Purchase Order No.</span>
+                  <span className="pform-detail-value">{purchase.purchase_order_no || '—'}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Serial No.</span>
+                  <span className="pform-detail-value">{purchase.serial_no || '—'}</span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="section-title">Delivery Details</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Truck No.</span><span className="detail-value">{purchase.truck_no || '—'}</span></div>
-                <div className="detail-row"><span className="detail-label">Quantity</span><span className="detail-value">{Number(purchase.quantity_tons).toLocaleString()} MT</span></div>
+            <div className="pform-section">
+              <div className="pform-section-header">
+                <Truck size={18} className="pform-section-icon" aria-hidden="true" />
+                <span>Delivery Details</span>
+              </div>
+              <div className="pform-detail-list">
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Truck No.</span>
+                  <span className="pform-detail-value">{purchase.truck_no || '—'}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Quantity</span>
+                  <span className="pform-detail-value">{Number(purchase.quantity_tons).toLocaleString('en-IN')} MT</span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <h2 className="section-title">Pricing</h2>
-              <div className="form-grid">
-                <div className="detail-row"><span className="detail-label">Rate per Ton</span><span className="detail-value">{formatCurrency(purchase.rate_per_ton)} / MT</span></div>
-                <div className="detail-row"><span className="detail-label">Purchase Value</span><span className="detail-value">{formatCurrency(purchase.purchase_amount)}</span></div>
-                <div className="detail-row"><span className="detail-label">GST ({Number(purchase.gst_rate)}%)</span><span className="detail-value">{formatCurrency(purchase.gst_amount)}</span></div>
-                <div className="detail-row"><span className="detail-label">Total Amount</span><span className="detail-value" style={{ fontWeight: 600, color: 'var(--color-primary)' }}>{formatCurrency(purchase.total_amount)}</span></div>
+            <div className="pform-section">
+              <div className="pform-section-header">
+                <Tag size={18} className="pform-section-icon" aria-hidden="true" />
+                <span>Pricing</span>
+              </div>
+              <div className="pform-detail-list">
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Rate per Ton</span>
+                  <span className="pform-detail-value">{formatCurrency(purchase.rate_per_ton)} / MT</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Purchase Value</span>
+                  <span className="pform-detail-value">{formatCurrency(purchase.purchase_amount)}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">GST ({Number(purchase.gst_rate)}%)</span>
+                  <span className="pform-detail-value">{formatCurrency(purchase.gst_amount)}</span>
+                </div>
+                <div className="pform-detail-row">
+                  <span className="pform-detail-label">Total Amount</span>
+                  <span className="pform-detail-value pform-detail-value--accent">
+                    {formatCurrency(purchase.total_amount)}
+                  </span>
+                </div>
               </div>
             </div>
 
             {purchase.notes && (
-              <div>
-                <h2 className="section-title">Notes</h2>
-                <p style={{ whiteSpace: 'pre-wrap', color: 'var(--color-text-muted)' }}>{purchase.notes}</p>
+              <div className="pform-section">
+                <div className="pform-section-header">
+                  <FileText size={18} className="pform-section-icon" aria-hidden="true" />
+                  <span>Notes</span>
+                </div>
+                <p className="pform-notes-text">{purchase.notes}</p>
               </div>
             )}
-            
+
             {purchase.is_active && (
-              <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--color-border)' }}>
+              <div className="pform-archive-bar">
                 {confirmArchive ? (
                   <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>Are you sure you want to delete/archive this purchase?</span>
-                    <button className="btn btn-danger btn-sm" disabled={saving} onClick={handleArchive}>
+                    <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
+                      Are you sure you want to delete/archive this purchase?
+                    </span>
+                    <button type="button" className="btn btn-danger btn-sm" disabled={saving} onClick={handleArchive}>
                       {saving ? <span className="spinner" /> : 'Yes, Archive'}
                     </button>
-                    <button className="btn btn-secondary btn-sm" onClick={() => setConfirmArchive(false)}>Cancel</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmArchive(false)}>
+                      Cancel
+                    </button>
                   </div>
                 ) : (
-                  <button className="btn btn-danger btn-sm" onClick={() => setConfirmArchive(true)}>
+                  <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmArchive(true)}>
                     Archive Purchase
                   </button>
                 )}
               </div>
             )}
-            
           </div>
         </div>
-      )}
-      
-      <AddSupplierModal 
-        isOpen={showSupplierModal} 
-        onClose={() => setShowSupplierModal(false)} 
+      ) : null}
+
+      <AddSupplierModal
+        isOpen={showSupplierModal}
+        onClose={() => setShowSupplierModal(false)}
         onCreated={(newSupplier) => {
-          setSuppliers(prev => [...prev, newSupplier]);
-          setForm(prev => ({ ...prev, supplier: newSupplier.id }));
-        }} 
+          setSuppliers((prev) => [...prev, newSupplier]);
+          setForm((prev) => ({ ...prev, supplier: newSupplier.id }));
+        }}
       />
     </div>
   );

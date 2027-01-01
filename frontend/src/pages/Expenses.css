@@ -1,0 +1,641 @@
+/* ── COAL INVOICE Expenses Listing Page ──────────────────────── */
+
+.exp-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 20px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Top Heading Row ─────────────────────────────────────────── */
+.exp-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.exp-heading-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.exp-heading-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.exp-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+.exp-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(154, 219, 208, 0.35);
+  border-radius: 10px;
+  background: #98d8cd;
+  color: #0b1416;
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-add-btn:hover {
+  background: #a8e1d7;
+}
+
+.exp-add-btn:active {
+  transform: scale(0.98);
+}
+
+/* ── Exactly Two Summary Cards ───────────────────────────────── */
+.exp-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.exp-stat-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  padding: 15px 13px 26px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #131c20 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.18s ease;
+}
+
+.exp-stat-card:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.exp-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.exp-stat-icon--teal {
+  background: rgba(61, 209, 180, 0.14);
+  color: #3dd1b4;
+}
+
+.exp-stat-icon--blue {
+  background: rgba(93, 155, 246, 0.15);
+  color: #5d9bf6;
+}
+
+.exp-stat-body {
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.exp-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #a9b7bd;
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.exp-stat-value {
+  font-size: clamp(1.0625rem, 4.3vw, 1.45rem);
+  font-weight: 700;
+  color: #f5f7f8;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.exp-stat-value--loading {
+  opacity: 0.45;
+}
+
+.exp-stat-wave {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 68%;
+  height: 30px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Search Bar + Square Icon-Only Filter Button Row ─────────── */
+.exp-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.exp-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.exp-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7e8e96;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.exp-search-input {
+  width: 100%;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 14px 0 42px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  color: #f2f5f6;
+  font-family: var(--font-family);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.exp-search-input::placeholder {
+  color: #7b8a92;
+}
+
+.exp-search-input:focus {
+  border-color: rgba(61, 209, 180, 0.55);
+  background: #121b20;
+}
+
+.exp-filter-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  background: #0d1619;
+  border: 1px solid rgba(61, 209, 180, 0.42);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-filter-btn:hover,
+.exp-filter-btn.is-open {
+  border-color: #46dfc2;
+  background: #122429;
+}
+
+.exp-filter-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #3dd1b4;
+}
+
+/* ── Expandable Filter Panel (Category + Date Range) ─────────── */
+.exp-filter-panel {
+  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exp-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.exp-filter-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e4ecee;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.exp-filter-picker:hover,
+.exp-filter-picker:focus-within {
+  border-color: rgba(61, 209, 180, 0.45);
+}
+
+.exp-filter-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.exp-filter-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #e8eff1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-filter-chevron {
+  color: #9aa5ae;
+  flex-shrink: 0;
+}
+
+.exp-filter-select {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+}
+
+.exp-custom-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exp-custom-date {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 38px !important;
+  height: 38px !important;
+  font-size: 13px !important;
+  background: #0b1114 !important;
+  color-scheme: dark;
+}
+
+.exp-custom-sep {
+  font-size: 12.5px;
+  color: #8f9ea5;
+}
+
+.exp-filter-reset-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.exp-filter-reset {
+  background: transparent;
+  border: none;
+  color: #3dd1b4;
+  font-family: var(--font-family);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.exp-filter-reset:hover {
+  text-decoration: underline;
+}
+
+/* ── Centered Minimal Empty State ────────────────────────────── */
+.exp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 310px;
+  padding: 48px 16px;
+  gap: 18px;
+}
+
+.exp-empty-icon-box {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: #131c20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #3dd1b4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exp-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f5f6;
+  line-height: 1.3;
+}
+
+/* ── Expense Records (Mobile Cards & Desktop Table) ──────────── */
+.exp-records-list {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 767px) {
+  .exp-records-list {
+    display: flex;
+  }
+}
+
+.exp-record-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #131c20 0%, #0e1518 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-record-card:hover {
+  border-color: rgba(61, 209, 180, 0.35);
+}
+
+.exp-record-card.is-voided {
+  opacity: 0.65;
+}
+
+.exp-record-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.exp-record-desc {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #f3f6f7;
+  line-height: 1.35;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
+}
+
+.exp-record-amount {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f87171;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.exp-record-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exp-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: rgba(61, 209, 180, 0.12);
+  border: 1px solid rgba(61, 209, 180, 0.25);
+  font-size: 11px;
+  font-weight: 600;
+  color: #46dfc2;
+  letter-spacing: 0.02em;
+}
+
+.exp-record-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #95a4ab;
+}
+
+.exp-record-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  color: #aebbc1;
+}
+
+.exp-record-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 11.5px;
+  color: #c9d4d8;
+}
+
+.exp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.exp-status-pill--recorded {
+  background: rgba(20, 88, 70, 0.48);
+  border: 1px solid rgba(61, 209, 180, 0.34);
+  color: #46dfc2;
+}
+
+.exp-status-pill--voided {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #9baab1;
+}
+
+.exp-table-card {
+  background: linear-gradient(180deg, #121a1e 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.exp-table-card .table-wrapper {
+  border: none;
+  background: transparent;
+  overflow-x: auto;
+}
+
+.exp-table-card th,
+.exp-table-card td {
+  white-space: nowrap;
+  padding: 12px 10px;
+  font-size: 13px;
+}
+
+.exp-table-card th {
+  font-size: 11px;
+}
+
+.exp-table-card tbody tr {
+  cursor: pointer;
+}
+
+/* ── Desktop & Tablet Refinements ────────────────────────────── */
+@media (min-width: 768px) {
+  .exp-page {
+    padding-top: 26px;
+  }
+
+  .exp-summary-grid {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .exp-filter-grid {
+    max-width: 520px;
+  }
+}
+
+/* ── Narrow Mobile Viewports (<= 380px, e.g. 320px / 360px) ──── */
+@media (max-width: 380px) {
+  .exp-page {
+    padding-top: 14px;
+  }
+
+  .exp-header-row {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .exp-add-btn {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .exp-summary-grid {
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+
+  .exp-stat-card {
+    padding: 12px 10px 22px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .exp-stat-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .exp-stat-label {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .exp-stat-value {
+    font-size: 16px;
+  }
+
+  .exp-stat-wave {
+    height: 24px;
+  }
+
+  .exp-search-row {
+    gap: 8px;
+  }
+
+  .exp-search-input {
+    font-size: 13px !important;
+    padding-left: 36px;
+    padding-right: 10px;
+  }
+
+  .exp-search-icon {
+    left: 11px;
+  }
+
+  .exp-record-card {
+    padding: 13px 12px;
+  }
+}
+
+@media (max-width: 335px) {
+  .exp-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
