@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
-import EmptyState from '../components/EmptyState';
 import { getCustomers } from '../api/customers';
 import { Search, Users, Plus, Phone, MapPin, CreditCard, Filter } from 'lucide-react';
 import './Customers.css';
@@ -213,24 +212,14 @@ export default function CustomersPage() {
       )}
 
       {!loading && !error && customers.length === 0 && (
-        <EmptyState
-          icon={<Users size={48} />}
-          title="No customers found"
-          message={
-            search
-              ? `No results for "${search}". Try a different search term.`
-              : statusFilter === 'inactive'
-                ? 'There are no inactive customers.'
-                : 'Add your first customer to get started.'
-          }
-          action={
-            !search && statusFilter !== 'inactive' && (
-              <button type="button" className="cust-add-btn" onClick={() => navigate('/customers/new')}>
-                <Plus size={16} /> Add Customer
-              </button>
-            )
-          }
-        />
+        <div className="cust-empty">
+          <div className="cust-empty-icon-box" aria-hidden="true">
+            <Users size={30} strokeWidth={1.8} />
+          </div>
+          <p className="cust-empty-title">
+            {search ? 'No Customers Found' : 'No Customers Yet'}
+          </p>
+        </div>
       )}
 
       {!loading && !error && customers.length > 0 && (

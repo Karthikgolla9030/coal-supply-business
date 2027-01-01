@@ -11,7 +11,21 @@ import {
   deactivateSupplier,
   reactivateSupplier,
 } from '../api/suppliers';
-import { ArrowLeft, Save, Edit2, ShoppingCart } from 'lucide-react';
+import {
+  ArrowLeft,
+  Save,
+  Edit2,
+  ShoppingCart,
+  Truck,
+  User,
+  Phone,
+  FileText,
+  CreditCard,
+  MapPin,
+  Store,
+  ChevronDown,
+} from 'lucide-react';
+import './CustomerForm.css';
 
 const EMPTY_FORM = {
   name: '',
@@ -175,6 +189,24 @@ function SupplierPurchaseHistory({ supplierId }) {
   );
 }
 
+function SupplierIconField({ label, id, required, icon, error, children }) {
+  return (
+    <div className="cform-field">
+      <label className="cform-label" htmlFor={id}>
+        {label}
+        {required && <span className="required"> *</span>}
+      </label>
+      <div className="cform-input-wrap">
+        <span className="cform-input-icon" aria-hidden="true">
+          {icon}
+        </span>
+        {children}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </div>
+  );
+}
+
 // ── New Supplier Form ─────────────────────────────────────────
 function SupplierForm() {
   const navigate = useNavigate();
@@ -189,15 +221,23 @@ function SupplierForm() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setErrors({});
     setAlert(null);
-    setLoading(true);
 
-    createSupplier(form)
+    const payload = {
+      ...form,
+      aadhaar_no: (form.aadhaar_no || '').replace(/\s+/g, ''),
+    };
+
+    setLoading(true);
+    createSupplier(payload)
       .then((res) => {
         navigate(`/suppliers/${res.data.id}`);
       })
@@ -211,58 +251,216 @@ function SupplierForm() {
   };
 
   return (
-    <div className="page-content" style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <button className="btn btn-secondary btn-sm" onClick={() => navigate('/suppliers')} style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={16} /> Back to Suppliers
-      </button>
-
-      <div className="page-header">
-        <div className="page-header-content">
-          <h1 className="page-title">Add New Supplier</h1>
-          <p className="page-subtitle">Enter supplier details to save them to your business.</p>
-        </div>
+    <div className="page-content cform-page">
+      <div className="cform-header">
+        <button
+          type="button"
+          className="cform-back-btn"
+          aria-label="Back to suppliers"
+          onClick={() => navigate('/suppliers')}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <h1 className="cform-title">Add Supplier</h1>
       </div>
 
-      {alert && <div className={`alert alert-${alert.type}`}>{alert.message}</div>}
+      {alert && (
+        <div className={`alert alert-${alert.type}`} role="alert">
+          {alert.message}
+        </div>
+      )}
 
-      <form className="card" onSubmit={handleSubmit}>
-        <div style={{ marginBottom: '2rem' }}>
-          <h2 className="section-title">Supplier Information</h2>
-          <div className="form-grid">
-            <FormField label="Supplier Name" name="name" id="name" value={form.name} onChange={handleChange} required error={errors.name} />
-            <FormField label="Phone Number" name="phone" id="phone" value={form.phone} onChange={handleChange} error={errors.phone} />
-            <FormField label="GSTIN (Optional)" name="gstin" id="gstin" value={form.gstin} onChange={handleChange} error={errors.gstin} placeholder="e.g. 29AAAAA0000A1Z5" />
-            <FormField label="Aadhaar No. (Optional)" name="aadhaar_no" id="aadhaar_no" value={form.aadhaar_no} onChange={handleChange} error={errors.aadhaar_no} />
-            
-            <div className="form-field">
-              <label htmlFor="state">State</label>
-              <select name="state" id="state" className="form-input" value={form.state} onChange={handleChange}>
-                <option value="">Select State</option>
-                {INDIAN_STATES.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              {errors.state && <div className="error-msg">{errors.state}</div>}
+      <form onSubmit={handleSubmit}>
+        <div className="cform-card">
+          <div className="cform-card-header">
+            <Truck size={18} className="cform-card-header-icon" aria-hidden="true" />
+            <span>Supplier Information</span>
+          </div>
+
+          <div className="cform-fields">
+            <SupplierIconField
+              label="Supplier Name"
+              id="name"
+              required
+              icon={<User size={16} />}
+              error={errors.name}
+            >
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                placeholder="e.g. ABC Coal Traders"
+                required
+                className={`cform-input${errors.name ? ' error' : ''}`}
+              />
+            </SupplierIconField>
+
+            <SupplierIconField
+              label="Phone Number"
+              id="phone"
+              icon={<Phone size={16} />}
+              error={errors.phone}
+            >
+              <input
+                type="tel"
+                inputMode="tel"
+                id="phone"
+                name="phone"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="e.g. 9876543210"
+                className={`cform-input${errors.phone ? ' error' : ''}`}
+              />
+            </SupplierIconField>
+
+            <SupplierIconField
+              label="GSTIN (Optional)"
+              id="gstin"
+              icon={<FileText size={16} />}
+              error={errors.gstin}
+            >
+              <input
+                type="text"
+                id="gstin"
+                name="gstin"
+                value={form.gstin}
+                onChange={handleChange}
+                placeholder="e.g. 29AAAAA0000A1Z5"
+                maxLength={15}
+                className={`cform-input${errors.gstin ? ' error' : ''}`}
+              />
+            </SupplierIconField>
+
+            <SupplierIconField
+              label="Aadhaar No. (Optional)"
+              id="aadhaar_no"
+              icon={<CreditCard size={16} />}
+              error={errors.aadhaar_no}
+            >
+              <input
+                type="text"
+                inputMode="numeric"
+                id="aadhaar_no"
+                name="aadhaar_no"
+                value={form.aadhaar_no}
+                onChange={handleChange}
+                placeholder="e.g. 1234 5678 9012"
+                maxLength={14}
+                className={`cform-input${errors.aadhaar_no ? ' error' : ''}`}
+              />
+            </SupplierIconField>
+
+            <div className="cform-field">
+              <label className="cform-label" htmlFor="state">
+                State
+              </label>
+              <div className="cform-input-wrap">
+                <span className="cform-input-icon" aria-hidden="true">
+                  <MapPin size={16} />
+                </span>
+                <select
+                  name="state"
+                  id="state"
+                  value={form.state}
+                  onChange={handleChange}
+                  className={`cform-select${!form.state ? ' cform-select--placeholder' : ''}${errors.state ? ' error' : ''}`}
+                >
+                  <option value="">Select State</option>
+                  {INDIAN_STATES.map((s) => (
+                    <option key={s.name} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="cform-select-chevron" aria-hidden="true">
+                  <ChevronDown size={16} />
+                </span>
+              </div>
+              {errors.state && <p className="form-error">{errors.state}</p>}
             </div>
 
-            <FormField label="Pincode" name="pincode" id="pincode" value={form.pincode} onChange={handleChange} error={errors.pincode} />
+            <SupplierIconField
+              label="Pincode"
+              id="pincode"
+              icon={<Store size={16} />}
+              error={errors.pincode}
+            >
+              <input
+                type="text"
+                inputMode="numeric"
+                id="pincode"
+                name="pincode"
+                value={form.pincode}
+                onChange={handleChange}
+                placeholder="e.g. 500001"
+                maxLength={10}
+                className={`cform-input${errors.pincode ? ' error' : ''}`}
+              />
+            </SupplierIconField>
 
-            <div className="form-field span-2">
-              <FormField label="Address" name="address" id="address" as="textarea" value={form.address} onChange={handleChange} error={errors.address} />
+            <div className="cform-field">
+              <label className="cform-label" htmlFor="address">
+                Address
+              </label>
+              <div className="cform-input-wrap">
+                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
+                  <MapPin size={16} />
+                </span>
+                <textarea
+                  id="address"
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  placeholder="Full address"
+                  className={`cform-textarea${errors.address ? ' error' : ''}`}
+                />
+              </div>
+              {errors.address && <p className="form-error">{errors.address}</p>}
             </div>
 
-            <div className="form-field span-2">
-              <FormField label="Notes" name="notes" id="notes" as="textarea" value={form.notes} onChange={handleChange} error={errors.notes} />
+            <div className="cform-field">
+              <label className="cform-label" htmlFor="notes">
+                Notes
+              </label>
+              <div className="cform-input-wrap">
+                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
+                  <FileText size={16} />
+                </span>
+                <textarea
+                  id="notes"
+                  name="notes"
+                  value={form.notes}
+                  onChange={handleChange}
+                  placeholder="Additional notes (optional)"
+                  className={`cform-textarea${errors.notes ? ' error' : ''}`}
+                />
+              </div>
+              {errors.notes && <p className="form-error">{errors.notes}</p>}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('/suppliers')}>Cancel</button>
-          <button type="submit" className="btn btn-primary" disabled={loading} id="save-supplier-btn">
-            {loading ? <span className="spinner" /> : <><Save size={16} /> Save Supplier</>}
+        <div className="cform-actions">
+          <button
+            type="button"
+            className="cform-btn-cancel"
+            onClick={() => navigate('/suppliers')}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="cform-btn-save"
+            disabled={loading}
+            id="save-supplier-btn"
+          >
+            {loading ? (
+              <><span className="spinner" /> Saving…</>
+            ) : (
+              <><Save size={16} /> Save Supplier</>
+            )}
           </button>
         </div>
       </form>
