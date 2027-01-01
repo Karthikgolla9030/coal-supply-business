@@ -1,75 +1,193 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getInvoices, downloadInvoicePdf } from '../api/invoices';
 import { getCustomers } from '../api/customers';
-import PageHeader from '../components/layout/PageHeader';
-import { Search, Plus, FilterX, Download, Eye, CheckCircle2, XCircle, Clock, FileText } from 'lucide-react';
-import EmptyState from '../components/EmptyState';
+import {
+  Search,
+  Plus,
+  Filter,
+  FilterX,
+  Download,
+  Eye,
+  FileText,
+  Users,
+  Calendar,
+  Layers,
+  ChevronDown,
+  User,
+  Truck,
+  List,
+} from 'lucide-react';
+import './InvoiceList.css';
+
+const DATE_PRESETS = [
+  'All Dates',
+  'Today',
+  'This Week',
+  'This Month',
+  'Last Month',
+  'This Quarter',
+  'This Year',
+];
+
+const toLocalIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const presetToDates = (preset) => {
+  const now = new Date();
+  if (preset === 'Today') {
+    const d = toLocalIsoDate(now);
+    return { date_from: d, date_to: d };
+  }
+  if (preset === 'This Week') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { date_from: toLocalIsoDate(start), date_to: toLocalIsoDate(end) };
+  }
+  if (preset === 'This Month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { date_from: toLocalIsoDate(start), date_to: toLocalIsoDate(end) };
+  }
+  if (preset === 'Last Month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { date_from: toLocalIsoDate(start), date_to: toLocalIsoDate(end) };
+  }
+  if (preset === 'This Quarter') {
+    const quarter = Math.floor(now.getMonth() / 3);
+    const start = new Date(now.getFullYear(), quarter * 3, 1);
+    const end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+    return { date_from: toLocalIsoDate(start), date_to: toLocalIsoDate(end) };
+  }
+  if (preset === 'This Year') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    const end = new Date(now.getFullYear(), 11, 31);
+    return { date_from: toLocalIsoDate(start), date_to: toLocalIsoDate(end) };
+  }
+  return { date_from: '', date_to: '' };
+};
+
+const inferDateLabel = (dateFrom, dateTo) => {
+  if (!dateFrom && !dateTo) return 'All Dates';
+  for (const preset of DATE_PRESETS.slice(1)) {
+    const { date_from, date_to } = presetToDates(preset);
+    if (date_from === dateFrom && date_to === dateTo) return preset;
+  }
+  return 'Custom';
+};
+
+const formatDateLabel = (dateStr) => {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-');
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    const parsed = new Date(Number(y), Number(m) - 1, Number(d));
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return new Date(dateStr).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 export default function InvoiceList() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // State
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [count, setCount] = useState(0);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
 
-  // Local state for search input to allow debouncing
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
 
-  // Fetch customers for the dropdown filter
   useEffect(() => {
     getCustomers()
-      .then(res => setCustomers(res.data.results || res.data || []))
-      .catch(err => console.error('Failed to load customers for filter', err));
+      .then((res) => setCustomers(res.data.results || res.data || []))
+      .catch((err) => console.error('Failed to load customers for filter', err));
   }, []);
 
-  // Fetch invoices based on query params
   useEffect(() => {
+    let cancelled = false;
     const fetchInvoices = async () => {
       setLoading(true);
       setError('');
       try {
         const params = Object.fromEntries(searchParams.entries());
         const response = await getInvoices(params);
-        setInvoices(response.data.results || response.data || []);
-        setCount(response.data.count || (Array.isArray(response.data) ? response.data.length : 0));
-      } catch (err) {
-        setError('Unable to load invoices. Please try again.');
+        if (cancelled) return;
+        const rows = response.data.results || response.data || [];
+        setInvoices(rows);
+        setCount(response.data.count ?? (Array.isArray(response.data) ? response.data.length : rows.length));
+      } catch {
+        if (!cancelled) {
+          setError('Unable to load invoices. Please try again.');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchInvoices();
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
 
-  // Debounced Search
+  const updateFilter = useCallback((key, value) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) {
+        next.set(key, value);
+      } else {
+        next.delete(key);
+      }
+      if (key !== 'page') {
+        next.delete('page');
+      }
+      return next;
+    });
+  }, [setSearchParams]);
+
+  const currentSearchParam = searchParams.get('search') || '';
   useEffect(() => {
+    if (searchInput === currentSearchParam) return undefined;
     const timer = setTimeout(() => {
       updateFilter('search', searchInput);
-    }, 400); // 400ms debounce
+    }, 350);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, currentSearchParam, updateFilter]);
 
-  // Update URL params
-  const updateFilter = (key, value) => {
-    const current = Object.fromEntries(searchParams.entries());
-    if (value) {
-      current[key] = value;
-    } else {
-      delete current[key];
+  const handleDatePresetChange = (preset) => {
+    if (preset === 'Custom') {
+      setShowFilterPanel(true);
+      return;
     }
-    
-    // If anything other than page changes, reset page to 1
-    if (key !== 'page') {
-      delete current['page'];
-    }
-    
-    setSearchParams(current);
+    const { date_from, date_to } = presetToDates(preset);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (date_from) next.set('date_from', date_from);
+      else next.delete('date_from');
+      if (date_to) next.set('date_to', date_to);
+      else next.delete('date_to');
+      next.delete('page');
+      return next;
+    });
   };
 
   const handleClearFilters = () => {
@@ -82,12 +200,14 @@ export default function InvoiceList() {
   };
 
   const handleDownloadPdf = async (id, invoiceNumber) => {
+    setDownloadingId(id);
+    setError('');
     try {
       const response = await downloadInvoicePdf(id);
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const a = document.createElement('a');
       a.href = url;
-      
+
       let filename = `Invoice-${invoiceNumber}.pdf`;
       const disposition = response.headers['content-disposition'];
       if (disposition && disposition.indexOf('filename=') !== -1) {
@@ -96,299 +216,350 @@ export default function InvoiceList() {
           filename = matches[1];
         }
       }
-      
+
       a.setAttribute('download', filename);
       document.body.appendChild(a);
       a.click();
       a.parentNode.removeChild(a);
       window.URL.revokeObjectURL(url);
-    } catch (err) {
-      alert('Unable to generate the invoice PDF. Please try again.');
+    } catch {
+      setError('Unable to generate the invoice PDF. Please try again.');
+    } finally {
+      setDownloadingId(null);
     }
   };
 
-  // Pagination vars
-  const currentPage = parseInt(searchParams.get('page')) || 1;
+  const currentPage = parseInt(searchParams.get('page'), 10) || 1;
   const pageSize = 20;
-  const totalPages = Math.ceil(count / pageSize);
+  const totalPages = Math.max(1, Math.ceil(count / pageSize));
 
-  const formatAmount = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
+  const selectedCustomerId = searchParams.get('customer') || '';
+  const selectedCustomerName =
+    customers.find((c) => String(c.id) === String(selectedCustomerId))?.name || 'All Customers';
+
+  const dateFrom = searchParams.get('date_from') || '';
+  const dateTo = searchParams.get('date_to') || '';
+  const selectedDateLabel = inferDateLabel(dateFrom, dateTo);
+
+  const selectedType = searchParams.get('transaction_type') || '';
+  const selectedTypeLabel = selectedType === 'CASH'
+    ? 'Cash'
+    : selectedType === 'CREDIT'
+      ? 'Credit'
+      : 'All Types';
+
+  const formatAmount = (amount) =>
+    new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
-    }).format(amount);
-  };
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount || 0);
 
-  // Determine empty states
-  const hasFilters = searchParams.toString().length > 0;
-  
+  const hasFilters = Boolean(selectedCustomerId || dateFrom || dateTo || selectedType || currentSearchParam);
+
   return (
-    <div className="page-content page-content-wide">
-      <PageHeader 
-        title="Invoices"
-        action={
-          <button 
-            className="btn btn-primary" 
-            onClick={() => navigate('/invoices/new')}
-          >
-            <Plus size={16} /> New Invoice
-          </button>
-        }
-      />
+    <div className="page-content invlist-page">
+      {/* Header Row */}
+      <div className="invlist-header-row">
+        <div className="invlist-heading-group">
+          <span className="invlist-heading-icon-box" aria-hidden="true">
+            <List size={18} strokeWidth={2.1} />
+          </span>
+          <h1 className="invlist-title">Invoices</h1>
+        </div>
 
-      <div className="card" style={{ marginBottom: '14px', padding: '14px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
-          
-          {/* Search */}
-          <div style={{ flex: '1 1 220px' }}>
-            <label className="form-label">Search</label>
-            <div className="search-bar" style={{ marginTop: '4px' }}>
-              <span className="search-bar-icon"><Search size={16} /></span>
-              <input 
-                type="text" 
-                className="form-input" 
-                placeholder="Invoice no, customer..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+        <button
+          type="button"
+          className="invlist-new-btn"
+          id="new-invoice-btn"
+          onClick={() => navigate('/invoices/new')}
+        >
+          <Plus size={16} strokeWidth={2.2} />
+          <span>New Invoice</span>
+        </button>
+      </div>
+
+      {/* Search + Square Icon-Only Filter Button */}
+      <div className="invlist-search-row">
+        <div className="invlist-search-wrap">
+          <span className="invlist-search-icon" aria-hidden="true">
+            <Search size={16} />
+          </span>
+          <input
+            id="invoice-search"
+            className="invlist-search-input"
+            type="text"
+            placeholder="Search invoice no., customer..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
+
+        <button
+          type="button"
+          id="invoice-filter-toggle"
+          className={`invlist-filter-btn${showFilterPanel ? ' is-open' : ''}`}
+          aria-label="Filter invoices"
+          aria-expanded={showFilterPanel}
+          onClick={() => setShowFilterPanel((open) => !open)}
+        >
+          <Filter size={18} strokeWidth={1.9} />
+          {hasFilters && <span className="invlist-filter-dot" aria-hidden="true" />}
+        </button>
+      </div>
+
+      {/* 3 Evenly Spaced Dropdown Filters */}
+      <div className="invlist-filters-scroll">
+        <div className="invlist-filters-row">
+          <label className="invlist-filter-picker" title="Filter by customer">
+            <Users size={15} className="invlist-filter-icon" aria-hidden="true" />
+            <span className="invlist-filter-label">{selectedCustomerName}</span>
+            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+            <select
+              id="invoice-customer-filter"
+              aria-label="Filter by customer"
+              value={selectedCustomerId}
+              onChange={(e) => updateFilter('customer', e.target.value)}
+              className="invlist-filter-select"
+            >
+              <option value="">All Customers</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="invlist-filter-picker" title="Filter by date">
+            <Calendar size={15} className="invlist-filter-icon" aria-hidden="true" />
+            <span className="invlist-filter-label">{selectedDateLabel}</span>
+            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+            <select
+              id="invoice-date-filter"
+              aria-label="Filter by date"
+              value={selectedDateLabel}
+              onChange={(e) => handleDatePresetChange(e.target.value)}
+              className="invlist-filter-select"
+            >
+              {DATE_PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {preset}
+                </option>
+              ))}
+              {selectedDateLabel === 'Custom' && <option value="Custom">Custom</option>}
+            </select>
+          </label>
+
+          <label className="invlist-filter-picker" title="Filter by transaction type">
+            <Layers size={15} className="invlist-filter-icon" aria-hidden="true" />
+            <span className="invlist-filter-label">{selectedTypeLabel}</span>
+            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+            <select
+              id="invoice-type-filter"
+              aria-label="Filter by transaction type"
+              value={selectedType}
+              onChange={(e) => updateFilter('transaction_type', e.target.value)}
+              className="invlist-filter-select"
+            >
+              <option value="">All Types</option>
+              <option value="CASH">Cash</option>
+              <option value="CREDIT">Credit</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {/* Expandable Explicit Date Range Panel */}
+      {showFilterPanel && (
+        <div className="invlist-filter-panel" id="invoice-filter-panel">
+          <div className="invlist-panel-dates">
+            <div className="invlist-panel-field">
+              <label className="invlist-panel-label" htmlFor="invoice-date-from">Date From</label>
+              <input
+                id="invoice-date-from"
+                type="date"
+                className="invlist-panel-date"
+                value={dateFrom}
+                onChange={(e) => updateFilter('date_from', e.target.value)}
+              />
+            </div>
+
+            <div className="invlist-panel-field">
+              <label className="invlist-panel-label" htmlFor="invoice-date-to">Date To</label>
+              <input
+                id="invoice-date-to"
+                type="date"
+                className="invlist-panel-date"
+                value={dateTo}
+                onChange={(e) => updateFilter('date_to', e.target.value)}
               />
             </div>
           </div>
 
-          {/* Customer Filter */}
-          <div style={{ flex: '1 1 180px' }}>
-            <label className="form-label">Customer</label>
-            <select 
-              className="form-input" 
-              style={{ marginTop: '4px' }}
-              value={searchParams.get('customer') || ''}
-              onChange={(e) => updateFilter('customer', e.target.value)}
-            >
-              <option value="">All Customers ▼</option>
-              {customers.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Date From */}
-          <div style={{ flex: '1 1 140px' }}>
-            <label className="form-label">Date From</label>
-            <input 
-              type="date" 
-              className="form-input" 
-              style={{ marginTop: '4px' }}
-              value={searchParams.get('date_from') || ''}
-              onChange={(e) => updateFilter('date_from', e.target.value)}
-            />
-          </div>
-
-          {/* Date To */}
-          <div style={{ flex: '1 1 140px' }}>
-            <label className="form-label">Date To</label>
-            <input 
-              type="date" 
-              className="form-input" 
-              style={{ marginTop: '4px' }}
-              value={searchParams.get('date_to') || ''}
-              onChange={(e) => updateFilter('date_to', e.target.value)}
-            />
-          </div>
-
-          {/* Transaction Type */}
-          <div style={{ flex: '1 1 140px' }}>
-            <label className="form-label">Transaction Type</label>
-            <select 
-              className="form-input"
-              style={{ marginTop: '4px' }}
-              value={searchParams.get('transaction_type') || ''}
-              onChange={(e) => updateFilter('transaction_type', e.target.value)}
-            >
-              <option value="">All ▼</option>
-              <option value="CASH">Cash</option>
-              <option value="CREDIT">Credit</option>
-            </select>
-          </div>
-
-          {/* Clear Button */}
-          <div style={{ flex: '0 0 auto', width: 'auto' }}>
-            <button 
-              className="btn btn-secondary" 
+          <div className="invlist-panel-footer">
+            <button
+              type="button"
+              className="invlist-clear-btn"
+              id="invoice-clear-filters"
               onClick={handleClearFilters}
               disabled={!hasFilters && searchInput === ''}
-              style={{ height: '44px' }}
             >
-              <FilterX size={16} /> Clear Filters
+              <FilterX size={14} />
+              <span>Clear Filters</span>
             </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {error ? (
-        <div className="alert alert-error">{error}</div>
-      ) : loading ? (
+      {error && (
+        <div className="alert alert-error" role="alert" style={{ marginBottom: '14px' }}>
+          {error}
+        </div>
+      )}
+
+      {loading ? (
         <div className="loading-state">
           <div className="spinner" style={{ margin: '0 auto var(--space-4)' }} />
           Loading invoices…
         </div>
-      ) : count === 0 ? (
-        <EmptyState
-          icon={<FileText size={48} />}
-          title={hasFilters ? "No invoices found" : "No invoices yet"}
-          message={hasFilters ? "Try changing your search or filters." : "Create your first invoice to start keeping digital records."}
-          action={
-            hasFilters 
-              ? <button className="btn btn-secondary" onClick={handleClearFilters}>Clear Filters</button>
-              : <button className="btn btn-primary" onClick={() => navigate('/invoices/new')}><Plus size={16} /> Create Invoice</button>
-          }
-        />
+      ) : invoices.length === 0 ? (
+        <div className="invlist-empty">
+          <div className="invlist-empty-icon-box" aria-hidden="true">
+            <FileText size={30} strokeWidth={1.75} />
+          </div>
+          <p className="invlist-empty-title">
+            {hasFilters ? 'No Invoices Found' : 'No Invoices Yet'}
+          </p>
+          {hasFilters && (
+            <button type="button" className="invlist-clear-btn" onClick={handleClearFilters}>
+              <FilterX size={14} />
+              <span>Clear Filters</span>
+            </button>
+          )}
+        </div>
       ) : (
         <>
-          {/* Desktop Table View */}
-          <div className="desktop-only table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Invoice</th>
-                  <th>Date</th>
-                  <th>Customer</th>
-                  <th>Vehicle</th>
-                  <th>Type</th>
-                  <th style={{ textAlign: 'right' }}>Total</th>
-                  <th style={{ textAlign: 'center' }}>Drive</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} onClick={() => navigate(`/invoices/${inv.id}`)}>
-                    <td><strong>{inv.invoice_number}</strong></td>
-                    <td style={{ color: 'var(--color-text-muted)' }}>
-                      {new Date(inv.invoice_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                    </td>
-                    <td style={{ color: 'var(--color-text-muted)' }}>{inv.customer?.name || 'Unknown Customer'}</td>
-                    <td style={{ color: 'var(--color-text-muted)' }}>{inv.vehicle_number || '-'}</td>
-                    <td>
-                      <span className={inv.transaction_type === 'CASH' ? 'badge badge-active' : 'badge badge-inactive'}>
-                        {inv.transaction_type}
-                      </span>
-                    </td>
-                    <td style={{ fontWeight: 500 }}>{formatAmount(inv.total_amount)}</td>
-                    <td style={{ textAlign: 'center' }}>
-                      {inv.google_drive_status === 'UPLOADED' ? (
-                        <CheckCircle2 size={18} style={{ color: 'var(--color-success)', margin: '0 auto' }} title="Uploaded to Google Drive" />
-                      ) : inv.google_drive_status === 'FAILED' ? (
-                        <XCircle size={18} style={{ color: 'var(--color-danger)', margin: '0 auto' }} title="Upload Failed" />
-                      ) : (
-                        <Clock size={18} style={{ color: 'var(--color-text-faint)', margin: '0 auto' }} title="Not Uploaded" />
-                      )}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button 
-                        className="btn btn-secondary btn-sm" 
-                        onClick={(e) => { e.stopPropagation(); handleDownloadPdf(inv.id, inv.invoice_number); }}
-                      >
-                        <Download size={14} /> PDF
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Card View */}
-          <div className="mobile-card-list">
-            {invoices.map((inv) => (
-              <div 
-                key={inv.id} 
-                className="mobile-card-item"
-                onClick={() => navigate(`/invoices/${inv.id}`)}
-              >
-                <div className="mobile-card-header">
-                  <div className="mobile-card-title" style={{ fontFamily: 'monospace', color: 'var(--color-primary)' }}>
-                    {inv.invoice_number}
-                  </div>
-                  <span className={inv.transaction_type === 'CASH' ? 'badge badge-success' : 'badge badge-warning'}>
-                    {inv.transaction_type}
-                  </span>
-                </div>
-                
-                <div className="mobile-card-row">
-                  <span style={{ fontWeight: 500, fontSize: '14px' }}>{inv.customer?.name || 'Unknown Customer'}</span>
-                  <div className="mobile-card-amount">{formatAmount(inv.total_amount)}</div>
-                </div>
-
-                <div className="mobile-card-meta">
-                  <span>{new Date(inv.invoice_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                  {inv.vehicle_number && <span>Vehicle: {inv.vehicle_number}</span>}
-                  {inv.google_drive_status === 'UPLOADED' && (
-                    <span style={{ color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <CheckCircle2 size={12} /> Drive
+          <div className="invlist-cards">
+            {invoices.map((inv) => {
+              const isCredit = inv.transaction_type === 'CREDIT';
+              const typeLabel = isCredit ? 'Credit' : 'Cash';
+              return (
+                <div
+                  key={inv.id}
+                  className="invlist-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/invoices/${inv.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/invoices/${inv.id}`);
+                    }
+                  }}
+                >
+                  <div className="invlist-card-top">
+                    <span className="invlist-inv-no">{inv.invoice_number}</span>
+                    <span className={`invlist-type-badge ${isCredit ? 'invlist-type-badge--credit' : 'invlist-type-badge--cash'}`}>
+                      {typeLabel}
                     </span>
-                  )}
-                </div>
+                  </div>
 
-                <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
-                  <button 
-                    className="btn btn-secondary btn-sm" 
-                    style={{ flex: 1 }}
-                    onClick={() => navigate(`/invoices/${inv.id}`)}
-                  >
-                    <Eye size={14} /> View
-                  </button>
-                  <button 
-                    className="btn btn-secondary btn-sm" 
-                    style={{ flex: 1 }}
-                    onClick={() => handleDownloadPdf(inv.id, inv.invoice_number)}
-                  >
-                    <Download size={14} /> PDF
-                  </button>
+                  <div className="invlist-card-main">
+                    <div className="invlist-cust-icon-box" aria-hidden="true">
+                      <User size={18} />
+                    </div>
+
+                    <div className="invlist-card-body">
+                      <div className="invlist-name-amount-row">
+                        <h2 className="invlist-cust-name">{inv.customer?.name || 'Unknown Customer'}</h2>
+                        <span className="invlist-amount">{formatAmount(inv.total_amount)}</span>
+                      </div>
+
+                      <div className="invlist-meta-row">
+                        <span className="invlist-meta-item">
+                          <Calendar size={13} aria-hidden="true" />
+                          <span>{formatDateLabel(inv.invoice_date)}</span>
+                        </span>
+                        {inv.vehicle_number && (
+                          <>
+                            <span className="invlist-meta-sep" aria-hidden="true">|</span>
+                            <span className="invlist-meta-item">
+                              <Truck size={13} aria-hidden="true" />
+                              <span>{inv.vehicle_number}</span>
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="invlist-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="invlist-btn-view"
+                      onClick={() => navigate(`/invoices/${inv.id}`)}
+                    >
+                      <Eye size={15} />
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="invlist-btn-pdf"
+                      disabled={downloadingId === inv.id}
+                      onClick={() => handleDownloadPdf(inv.id, inv.invoice_number)}
+                    >
+                      <Download size={15} />
+                      <span>{downloadingId === inv.id ? 'Generating…' : 'PDF'}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <div className="pagination">
-            <span className="pagination-info">
-              Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, count)} of {count}
+          <div className="invlist-pagination">
+            <span className="invlist-pagination-info">
+              Showing {(currentPage - 1) * pageSize + 1} – {Math.min(currentPage * pageSize, count)} of {count}
             </span>
-            <div style={{ display: 'flex', gap: '0.25rem' }}>
-              <button 
-                className="btn btn-secondary" 
+
+            <div className="invlist-pagination-controls">
+              <button
+                type="button"
+                className="invlist-page-btn"
                 disabled={currentPage === 1}
                 onClick={() => handlePageChange(currentPage - 1)}
               >
                 Previous
               </button>
-              
-              {/* Simple page numbers */}
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => {
-                // Show limited pages (current, first, last, surrounding)
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
                 if (
-                  pageNum === 1 || 
-                  pageNum === totalPages || 
-                  (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                  pageNum === 1
+                  || pageNum === totalPages
+                  || (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
                 ) {
                   return (
-                    <button 
+                    <button
                       key={pageNum}
-                      className={pageNum === currentPage ? "btn btn-primary" : "btn btn-secondary"}
+                      type="button"
+                      className={`invlist-page-num${pageNum === currentPage ? ' is-active' : ''}`}
                       onClick={() => handlePageChange(pageNum)}
                     >
                       {pageNum}
                     </button>
                   );
-                } else if (
-                  pageNum === currentPage - 2 || 
-                  pageNum === currentPage + 2
-                ) {
-                  return <span key={pageNum} style={{ padding: '0.5rem' }}>...</span>;
+                }
+                if (pageNum === currentPage - 2 || pageNum === currentPage + 2) {
+                  return <span key={pageNum} className="invlist-page-ellipsis">...</span>;
                 }
                 return null;
               })}
 
-              <button 
-                className="btn btn-secondary" 
+              <button
+                type="button"
+                className="invlist-page-btn"
                 disabled={currentPage === totalPages}
                 onClick={() => handlePageChange(currentPage + 1)}
               >

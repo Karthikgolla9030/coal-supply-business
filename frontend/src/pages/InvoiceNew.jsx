@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import InvoiceInfoSection from '../components/invoice/InvoiceInfoSection';
 import TransportSection from '../components/invoice/TransportSection';
 import CustomerSelector from '../components/invoice/CustomerSelector';
@@ -8,24 +9,29 @@ import InvoiceSummary from '../components/invoice/InvoiceSummary';
 import InvoiceSuccess from '../components/invoice/InvoiceSuccess';
 import { createInvoice } from '../api/invoices';
 import { getBusinessProfile } from '../api/businessProfile';
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, ArrowLeft, RotateCcw, Save } from 'lucide-react';
+import './InvoiceNew.css';
 
-/* ── Initial form state ─────────────────────────────────────── */
+const toLocalIsoDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 function freshForm() {
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD for <input type="date">
   return {
-    invoice_number:   '',
-    invoice_date:     today,
+    invoice_number: '',
+    invoice_date: toLocalIsoDate(),
     transaction_type: 'CASH',
-    transport_name:   '',
-    vehicle_number:   '',
-    gst_rate:         '',
-    tcs_rate:         '',
-    reverse_charge:   false,
+    transport_name: '',
+    vehicle_number: '',
+    gst_rate: '',
+    tcs_rate: '',
+    reverse_charge: false,
   };
 }
 
-/* ── Error extraction from DRF response ─────────────────────── */
 function extractErrors(data) {
   if (!data || typeof data !== 'object') return {};
   const out = {};
@@ -35,7 +41,6 @@ function extractErrors(data) {
   return out;
 }
 
-/* ── Taxable amount from items ──────────────────────────────── */
 function calcTaxable(items) {
   return items.reduce((acc, item) => {
     const q = parseFloat(item.quantity);
@@ -45,9 +50,10 @@ function calcTaxable(items) {
   }, 0);
 }
 
-/* ── Main page ──────────────────────────────────────────────── */
 export default function InvoiceNew() {
-  const [form, setForm] = useState(freshForm());
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState(freshForm);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
   const [errors, setErrors] = useState({});
@@ -59,16 +65,17 @@ export default function InvoiceNew() {
 
   useEffect(() => {
     getBusinessProfile()
-      .then(res => setBusinessProfile(res.data))
-      .catch(() => {}); // Missing profile handled by validateFrontend/UI
+      .then((res) => setBusinessProfile(res.data))
+      .catch(() => {});
   }, []);
 
-  /* ── Derived ───────────────────────────────────────────────── */
   const taxableAmount = calcTaxable(items);
-  const isIntra = businessProfile?.state && selectedCustomer?.state && 
-                  businessProfile.state.toLowerCase() === selectedCustomer.state.toLowerCase();
+  const isIntra = Boolean(
+    businessProfile?.state
+    && selectedCustomer?.state
+    && businessProfile.state.toLowerCase() === selectedCustomer.state.toLowerCase()
+  );
 
-  /* ── Handlers ──────────────────────────────────────────────── */
   const handleFormChange = useCallback((field, value) => {
     setForm((p) => ({ ...p, [field]: value }));
     if (errors[field]) setErrors((p) => ({ ...p, [field]: undefined }));
@@ -80,7 +87,6 @@ export default function InvoiceNew() {
       next[idx] = { ...next[idx], [field]: value };
       return next;
     });
-    // Clear that item's field error
     if (itemErrors[idx]?.[field]) {
       setItemErrors((prev) => {
         const next = [...prev];
@@ -101,17 +107,16 @@ export default function InvoiceNew() {
     setItemErrors((prev) => prev.filter((_, i) => i !== idx));
   }, [items.length]);
 
-  /* ── Frontend validation ────────────────────────────────────── */
   function validateFrontend() {
     const errs = {};
     const iErrs = items.map(() => ({}));
     let valid = true;
 
     if (!form.invoice_number.trim()) { errs.invoice_number = 'Invoice number is required.'; valid = false; }
-    if (!form.invoice_date)          { errs.invoice_date   = 'Invoice date is required.';   valid = false; }
-    if (!form.transaction_type)      { errs.transaction_type = 'Select a transaction type.'; valid = false; }
-    if (!selectedCustomer)           { errs.customer = 'Please select a customer.';         valid = false; }
-    
+    if (!form.invoice_date) { errs.invoice_date = 'Invoice date is required.'; valid = false; }
+    if (!form.transaction_type) { errs.transaction_type = 'Select a transaction type.'; valid = false; }
+    if (!selectedCustomer) { errs.customer = 'Please select a customer.'; valid = false; }
+
     if (!businessProfile?.state) {
       return { valid: false, globalError: 'Your business profile is missing a State. Please update your Business Profile first.' };
     }
@@ -135,9 +140,9 @@ export default function InvoiceNew() {
     items.forEach((item, idx) => {
       if (!item.product_name.trim()) { iErrs[idx].product_name = 'Product name is required.'; valid = false; }
       const q = parseFloat(item.quantity);
-      if (isNaN(q) || q <= 0)        { iErrs[idx].quantity = 'Quantity must be greater than 0.'; valid = false; }
+      if (isNaN(q) || q <= 0) { iErrs[idx].quantity = 'Quantity must be greater than 0.'; valid = false; }
       const r = parseFloat(item.rate);
-      if (isNaN(r) || r < 0)         { iErrs[idx].rate = 'Rate cannot be negative.'; valid = false; }
+      if (isNaN(r) || r < 0) { iErrs[idx].rate = 'Rate cannot be negative.'; valid = false; }
     });
 
     setErrors(errs);
@@ -145,7 +150,6 @@ export default function InvoiceNew() {
     return { valid, globalError: null, fieldErrors: Object.keys(errs) };
   }
 
-  /* ── Submit ─────────────────────────────────────────────────── */
   const handleSubmit = async (e) => {
     e.preventDefault();
     setTopAlert(null);
@@ -169,10 +173,10 @@ export default function InvoiceNew() {
       customer: selectedCustomer.id,
       items: items.map((item) => ({
         product_name: item.product_name.trim(),
-        hsn_code:     item.hsn_code.trim(),
-        quantity:     item.quantity,
-        unit:         item.unit,
-        rate:         item.rate,
+        hsn_code: item.hsn_code.trim(),
+        quantity: item.quantity,
+        unit: item.unit,
+        rate: item.rate,
       })),
     };
 
@@ -184,19 +188,18 @@ export default function InvoiceNew() {
       const data = err.response?.data;
       if (err.response?.status === 400 && data) {
         const serverErrors = extractErrors(data);
-        // Check if items errors come back as an array
         if (Array.isArray(data.items)) {
           setItemErrors(data.items.map((ie) => ie || {}));
         }
         setErrors(serverErrors);
-        
+
         let msg = serverErrors.non_field_errors || serverErrors.detail;
         if (!msg) {
-          const fields = Object.keys(serverErrors).filter(k => k !== 'non_field_errors' && k !== 'detail');
+          const fields = Object.keys(serverErrors).filter((k) => k !== 'non_field_errors' && k !== 'detail');
           const fieldNames = fields.length > 0 ? fields.join(', ') : 'highlighted fields';
           msg = `Please fix the errors in: ${fieldNames}. Scroll down if necessary.`;
         }
-        
+
         setTopAlert({ type: 'error', message: msg });
       } else {
         setTopAlert({ type: 'error', message: data?.detail || 'Failed to save invoice. Please try again.' });
@@ -207,7 +210,6 @@ export default function InvoiceNew() {
     }
   };
 
-  /* ── Reset for "Create Another" ─────────────────────────────── */
   const handleReset = () => {
     setCreatedInvoice(null);
     setForm(freshForm());
@@ -219,55 +221,54 @@ export default function InvoiceNew() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  /* ── Success screen ─────────────────────────────────────────── */
   if (createdInvoice) {
     return <InvoiceSuccess invoice={createdInvoice} onReset={handleReset} />;
   }
 
-  /* ── Form ───────────────────────────────────────────────────── */
   return (
-    <div className="page-content" style={{ maxWidth: '960px' }}>
-
-      {/* Page header */}
-      <div className="page-header">
-        <div className="page-header-content">
-          <h1 className="page-title">Create New Invoice</h1>
-          <p className="page-subtitle">Fill in all required fields and save to generate the invoice record.</p>
-        </div>
+    <div className="page-content invnew-page">
+      <div className="invnew-header">
+        <button
+          type="button"
+          className="invnew-back-btn"
+          aria-label="Back to invoices"
+          onClick={() => navigate('/invoices')}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <h1 className="invnew-title">Create New Invoice</h1>
       </div>
 
-      {/* Top alert */}
       {topAlert && (
-        <div className={`alert alert-${topAlert.type}`}>
+        <div className={`alert alert-${topAlert.type}`} role="alert" style={{ marginBottom: '16px' }}>
           {topAlert.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle size={18} />}
           <span>{topAlert.message}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate>
-
-        {/* 1. Invoice Information */}
         <InvoiceInfoSection
           data={form}
           errors={errors}
           onChange={handleFormChange}
         />
 
-        {/* 2. Transport Information */}
         <TransportSection
           data={form}
           errors={errors}
           onChange={handleFormChange}
         />
 
-        {/* 3. Customer Selection */}
         <CustomerSelector
+          cardMode
           selected={selectedCustomer}
-          onSelect={setSelectedCustomer}
+          onSelect={(cust) => {
+            setSelectedCustomer(cust);
+            if (errors.customer) setErrors((p) => ({ ...p, customer: undefined }));
+          }}
           error={errors.customer}
         />
 
-        {/* 4. Product Details */}
         <InvoiceItemsSection
           items={items}
           errors={itemErrors}
@@ -276,7 +277,6 @@ export default function InvoiceNew() {
           onRemove={handleRemoveItem}
         />
 
-        {/* 5. Tax Details */}
         <TaxSummary
           business={businessProfile}
           customer={selectedCustomer}
@@ -286,7 +286,6 @@ export default function InvoiceNew() {
           onChange={(e) => handleFormChange(e.target.name, e.target.value)}
         />
 
-        {/* 6. Invoice Summary */}
         <InvoiceSummary
           taxableAmount={taxableAmount}
           gstRate={form.gst_rate}
@@ -294,36 +293,29 @@ export default function InvoiceNew() {
           isIntra={isIntra}
         />
 
-        {/* 7. Actions */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: 'var(--space-4)',
-          paddingTop: 'var(--space-4)',
-          borderTop: '1px solid var(--color-border)',
-          flexWrap: 'wrap',
-        }}>
+        <div className="invnew-actions">
           <button
             type="button"
-            className="btn btn-secondary btn-lg"
+            className="invnew-btn-clear"
+            id="clear-invoice-btn"
             onClick={handleReset}
             disabled={saving}
           >
-            Clear Form
+            <RotateCcw size={16} />
+            <span>Clear Form</span>
           </button>
           <button
             type="submit"
-            className="btn btn-primary btn-lg"
+            className="invnew-btn-save"
             disabled={saving}
             id="save-invoice-btn"
           >
             {saving
               ? <><span className="spinner" /> Saving Invoice…</>
-              : '💾 Save Invoice'
+              : <><Save size={16} /> Save Invoice</>
             }
           </button>
         </div>
-
       </form>
     </div>
   );

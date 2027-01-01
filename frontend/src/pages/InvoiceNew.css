@@ -1,0 +1,780 @@
+/* ── COAL INVOICE Create New Invoice Page ────────────────────── */
+
+.invnew-page {
+  max-width: 920px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 18px;
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Top Header ──────────────────────────────────────────────── */
+.invnew-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.invnew-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eef0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.invnew-back-btn:hover {
+  border-color: rgba(61, 209, 180, 0.45);
+  background: #142025;
+}
+
+.invnew-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+/* ── Form Container Cards ────────────────────────────────────── */
+.invnew-card {
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 16px 18px;
+  margin-bottom: 14px;
+}
+
+.invnew-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 11px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.invnew-card-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #e8eff1;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.invnew-card-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ── Grids & Fields ──────────────────────────────────────────── */
+.invnew-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.invnew-grid-2--rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.invnew-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invnew-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.invnew-field--full {
+  grid-column: 1 / -1;
+}
+
+.invnew-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dce5e8;
+  line-height: 1.3;
+}
+
+.invnew-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+/* ── Icon Inputs & Selects ───────────────────────────────────── */
+.invnew-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.invnew-input-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.invnew-input-suffix {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.invnew-select-chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9aa5ae;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.invnew-input,
+.invnew-select {
+  width: 100%;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 12px 0 38px !important;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 14px !important;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.invnew-input--with-suffix {
+  padding-right: 32px !important;
+}
+
+.invnew-date-input {
+  color-scheme: dark;
+  padding-right: 10px !important;
+}
+
+.invnew-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.78;
+  cursor: pointer;
+}
+
+.invnew-select {
+  padding-right: 34px !important;
+  background-image: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.invnew-input::placeholder {
+  color: #7c8b93;
+}
+
+.invnew-input:hover,
+.invnew-select:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.invnew-input:focus,
+.invnew-select:focus {
+  border-color: #3dd1b4 !important;
+  background: #0d1418 !important;
+}
+
+.invnew-input.error,
+.invnew-select.error {
+  border-color: #ef4444 !important;
+}
+
+/* ── Readonly Display Box (State / Calculated Amount) ────────── */
+.invnew-static-box {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px 0 38px;
+  border-radius: 10px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f2f5f6;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.invnew-static-box--placeholder {
+  color: #7c8b93;
+  font-weight: 400;
+}
+
+.invnew-static-box--missing {
+  color: #f87171;
+}
+
+.invnew-static-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invnew-est-box {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px 0 36px;
+  border-radius: 10px;
+  background: rgba(16, 76, 68, 0.28);
+  border: 1px solid rgba(61, 209, 180, 0.42);
+  color: #46dfc2;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Transaction Type Pill Radios ────────────────────────────── */
+.invnew-tx-pills {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.invnew-tx-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #c2cdd2;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.invnew-tx-pill:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.invnew-tx-pill.is-selected {
+  background: rgba(16, 76, 68, 0.35);
+  border-color: #3dd1b4;
+  color: #46dfc2;
+  font-weight: 600;
+}
+
+.invnew-tx-radio {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  margin: 0;
+  border-radius: 9999px !important;
+  border: 1.75px solid #6b7b83;
+  background: transparent;
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.invnew-tx-radio:checked {
+  border-color: #3dd1b4;
+  background: rgba(61, 209, 180, 0.16);
+}
+
+.invnew-tx-radio:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3.5px;
+  border-radius: 9999px;
+  background: #3dd1b4;
+}
+
+/* ── Customer Selector Search + Add Row ──────────────────────── */
+.invnew-cust-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invnew-cust-search-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.invnew-add-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #0d191c;
+  border: 1px solid rgba(61, 209, 180, 0.45);
+  color: #e6f6f2;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.invnew-add-outline-btn:hover {
+  background: #13282d;
+  border-color: #3dd1b4;
+}
+
+.invnew-add-outline-btn--sm {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+}
+
+.invnew-cust-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #121b1f;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  z-index: 160;
+  max-height: 250px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.invnew-cust-option {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.invnew-cust-option:last-child {
+  border-bottom: none;
+}
+
+.invnew-cust-option:hover {
+  background: rgba(61, 209, 180, 0.08);
+}
+
+.invnew-selected-cust {
+  background: #0a1013;
+  border: 1px solid rgba(61, 209, 180, 0.25);
+  border-radius: 12px;
+  padding: 13px 14px;
+}
+
+.invnew-selected-cust-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.invnew-selected-cust-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f3f6f7;
+}
+
+.invnew-selected-cust-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.invnew-selected-cust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px 12px;
+}
+
+.invnew-selected-cust-label {
+  font-size: 11px;
+  color: #8798a0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.invnew-selected-cust-val {
+  font-size: 13px;
+  color: #dfe8eb;
+  overflow-wrap: break-word;
+}
+
+/* ── Product Item Container ──────────────────────────────────── */
+.invnew-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invnew-item-card {
+  background: #0a1013;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.invnew-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invnew-item-num {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e6eef0;
+}
+
+.invnew-item-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.invnew-item-remove-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.invnew-item-row-main {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.invnew-item-row-pricing {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 10px;
+  align-items: start;
+}
+
+/* ── Tax Summary Preview Bar ─────────────────────────────────── */
+.invnew-tax-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #0a1013;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.invnew-tax-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.invnew-tax-chip-label {
+  font-size: 11.5px;
+  color: #8f9ea5;
+}
+
+.invnew-tax-chip-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f2f5f6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Vertical Invoice Summary Card ───────────────────────────── */
+.invnew-summary-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.invnew-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 14px;
+}
+
+.invnew-summary-row:last-of-type {
+  border-bottom: none;
+}
+
+.invnew-summary-label {
+  color: #b7c3c8;
+  font-weight: 400;
+}
+
+.invnew-summary-val {
+  color: #f3f6f7;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invnew-summary-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 6px 0 12px;
+}
+
+.invnew-summary-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.invnew-summary-total-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f5f7f8;
+}
+
+.invnew-summary-total-val {
+  font-size: clamp(1.15rem, 4.5vw, 1.375rem);
+  font-weight: 700;
+  color: #3dd1b4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Bottom Actions (Clear Form + Save Invoice) ──────────────── */
+.invnew-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.invnew-btn-clear,
+.invnew-btn-save {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-family: var(--font-family);
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.invnew-btn-clear {
+  background: #0e1518;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2f5f6;
+}
+
+.invnew-btn-clear:hover:not(:disabled) {
+  background: #141d22;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.invnew-btn-save {
+  background: #72e0ca;
+  border: 1px solid rgba(114, 224, 202, 0.45);
+  color: #0b1416;
+}
+
+.invnew-btn-save:hover:not(:disabled) {
+  background: #84e8d4;
+}
+
+.invnew-btn-clear:disabled,
+.invnew-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ── Mobile Breakpoints ──────────────────────────────────────── */
+@media (max-width: 639px) {
+  .invnew-item-row-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .invnew-item-row-main .invnew-field--product {
+    grid-column: 1 / -1;
+  }
+
+  .invnew-item-row-pricing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .invnew-item-row-pricing .invnew-field--estimated {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 539px) {
+  .invnew-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .invnew-cust-row {
+    flex-wrap: wrap;
+  }
+
+  .invnew-cust-search-col {
+    flex: 1 1 200px;
+  }
+}
+
+@media (max-width: 415px) {
+  .invnew-cust-search-col .invnew-input {
+    font-size: 12.5px !important;
+    padding-left: 34px !important;
+    padding-right: 10px !important;
+  }
+
+  .invnew-cust-search-col .invnew-input-icon {
+    left: 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  .invnew-page {
+    padding-top: 14px;
+  }
+
+  .invnew-card {
+    padding: 14px 12px 16px;
+    border-radius: 14px;
+  }
+
+  .invnew-grid-2--rates {
+    gap: 8px;
+  }
+
+  .invnew-actions {
+    gap: 8px;
+  }
+
+  .invnew-btn-clear,
+  .invnew-btn-save {
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .invnew-grid-2--rates,
+  .invnew-item-row-main,
+  .invnew-item-row-pricing {
+    grid-template-columns: 1fr;
+  }
+
+  .invnew-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .invnew-add-outline-btn {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) {
+  .invnew-page {
+    padding-top: 26px;
+  }
+
+  .invnew-card {
+    padding: 20px 22px 22px;
+  }
+}

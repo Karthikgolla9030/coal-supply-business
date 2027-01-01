@@ -1,0 +1,730 @@
+/* ── COAL INVOICE All Invoices Listing Page ──────────────────── */
+
+.invlist-page {
+  max-width: 920px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 20px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Top Heading Row ─────────────────────────────────────────── */
+.invlist-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.invlist-heading-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.invlist-heading-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(61, 209, 180, 0.1);
+  border: 1px solid rgba(61, 209, 180, 0.25);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.invlist-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+.invlist-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 15px;
+  border: 1px solid rgba(114, 224, 202, 0.45);
+  border-radius: 10px;
+  background: #72e0ca;
+  color: #0b1416;
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.invlist-new-btn:hover {
+  background: #84e8d4;
+}
+
+.invlist-new-btn:active {
+  transform: scale(0.98);
+}
+
+/* ── Search + Square Icon-Only Filter Button ─────────────────── */
+.invlist-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.invlist-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.invlist-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7e8e96;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.invlist-search-input {
+  width: 100%;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 14px 0 42px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  color: #f2f5f6;
+  font-family: var(--font-family);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.invlist-search-input::placeholder {
+  color: #7b8a92;
+}
+
+.invlist-search-input:focus {
+  border-color: rgba(61, 209, 180, 0.55);
+  background: #121b20;
+}
+
+.invlist-filter-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  background: #0d1619;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #dce8eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.invlist-filter-btn:hover,
+.invlist-filter-btn.is-open {
+  border-color: rgba(61, 209, 180, 0.55);
+  color: #3dd1b4;
+  background: #122126;
+}
+
+.invlist-filter-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #3dd1b4;
+}
+
+/* ── Three Evenly Spaced Dropdown Filters ────────────────────── */
+.invlist-filters-scroll {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 14px;
+}
+
+.invlist-filters-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.invlist-filters-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: max-content;
+  width: 100%;
+}
+
+.invlist-filter-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  flex: 1 0 auto;
+  min-width: max-content;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e4ecee;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+@media (min-width: 560px) {
+  .invlist-filters-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-width: 0;
+  }
+
+  .invlist-filter-picker {
+    min-width: 0;
+  }
+}
+
+.invlist-filter-picker:hover,
+.invlist-filter-picker:focus-within {
+  background: #131d21;
+  border-color: rgba(61, 209, 180, 0.45);
+}
+
+.invlist-filter-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.invlist-filter-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e8eff1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invlist-filter-chevron {
+  color: #9aa5ae;
+  flex-shrink: 0;
+}
+
+.invlist-filter-select {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+}
+
+/* ── Expandable Filter Panel (Explicit Date Range & Clear) ───── */
+.invlist-filter-panel {
+  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 13px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invlist-panel-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.invlist-panel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.invlist-panel-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #95a4ab;
+}
+
+.invlist-panel-date {
+  width: 100%;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 10px;
+  border-radius: 9px !important;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 13px !important;
+  color-scheme: dark;
+}
+
+.invlist-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.invlist-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #10181c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #dbe5e8;
+  font-family: var(--font-family);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.invlist-clear-btn:hover:not(:disabled) {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #3dd1b4;
+}
+
+.invlist-clear-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Spacious Invoice Cards ──────────────────────────────────── */
+.invlist-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invlist-card {
+  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.invlist-card:hover {
+  border-color: rgba(61, 209, 180, 0.35);
+}
+
+.invlist-card:focus-visible {
+  outline: 2px solid #3dd1b4;
+  outline-offset: 2px;
+}
+
+.invlist-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.invlist-inv-no {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #3dd1b4;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.invlist-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.invlist-type-badge--cash {
+  background: rgba(20, 88, 70, 0.5);
+  border: 1px solid rgba(61, 209, 180, 0.34);
+  color: #46dfc2;
+}
+
+.invlist-type-badge--credit {
+  background: rgba(215, 163, 72, 0.16);
+  border: 1px solid rgba(215, 163, 72, 0.35);
+  color: #fbbf24;
+}
+
+.invlist-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.invlist-cust-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #0d1d21;
+  border: 1px solid rgba(61, 209, 180, 0.28);
+  color: #3dd1b4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.invlist-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.invlist-name-amount-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.invlist-cust-name {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f3f6f7;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.invlist-amount {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f5f7f8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.invlist-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: #95a4ab;
+}
+
+.invlist-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.invlist-meta-sep {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+/* ── Bottom Card Actions (View + PDF) ────────────────────────── */
+.invlist-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.invlist-btn-view,
+.invlist-btn-pdf {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.invlist-btn-view {
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #edf3f5;
+}
+
+.invlist-btn-view:hover {
+  background: #131c20;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.invlist-btn-pdf {
+  background: #0f2f2b;
+  border: 1px solid rgba(61, 209, 180, 0.36);
+  color: #e9faf7;
+}
+
+.invlist-btn-pdf:hover:not(:disabled) {
+  background: #143d37;
+  border-color: #3dd1b4;
+}
+
+.invlist-btn-pdf:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ── Pagination Bar ──────────────────────────────────────────── */
+.invlist-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 6px;
+}
+
+.invlist-pagination-info {
+  font-size: 13px;
+  color: #95a4ab;
+  white-space: nowrap;
+}
+
+.invlist-pagination-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.invlist-page-btn,
+.invlist-page-num {
+  height: 36px;
+  border-radius: 9px;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.invlist-page-btn {
+  padding: 0 12px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #dce5e8;
+}
+
+.invlist-page-btn:hover:not(:disabled) {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #ffffff;
+}
+
+.invlist-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.invlist-page-num {
+  min-width: 36px;
+  padding: 0 8px;
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #dce5e8;
+}
+
+.invlist-page-num.is-active {
+  background: #72e0ca;
+  border-color: rgba(114, 224, 202, 0.45);
+  color: #0b1416;
+  font-weight: 700;
+}
+
+.invlist-page-ellipsis {
+  padding: 0 4px;
+  color: #7e8e96;
+  font-size: 13px;
+}
+
+/* ── Empty State ─────────────────────────────────────────────── */
+.invlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 260px;
+  padding: 40px 16px;
+  gap: 16px;
+}
+
+.invlist-empty-icon-box {
+  width: 70px;
+  height: 70px;
+  border-radius: 18px;
+  background: #131c20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #3dd1b4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.invlist-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f5f6;
+}
+
+/* ── Desktop & Tablet Refinements ────────────────────────────── */
+@media (min-width: 768px) {
+  .invlist-page {
+    padding-top: 26px;
+  }
+
+  .invlist-filters-row {
+    gap: 10px;
+  }
+
+  .invlist-filter-picker {
+    height: 40px;
+    padding: 0 12px;
+  }
+
+  .invlist-filter-label {
+    font-size: 13px;
+  }
+
+  .invlist-card {
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 400px) {
+  .invlist-filters-row {
+    gap: 6px;
+  }
+
+  .invlist-filter-picker {
+    padding: 0 7px;
+    gap: 4px;
+    height: 36px;
+  }
+
+  .invlist-filter-label {
+    font-size: 11px;
+  }
+}
+
+/* ── Narrow Mobile Viewports (<= 380px) ──────────────────────── */
+@media (max-width: 380px) {
+  .invlist-page {
+    padding-top: 14px;
+  }
+
+  .invlist-header-row {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .invlist-new-btn {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+
+  .invlist-search-row {
+    gap: 8px;
+  }
+
+  .invlist-search-input {
+    font-size: 13.5px !important;
+    padding-left: 38px;
+  }
+
+  .invlist-search-icon {
+    left: 12px;
+  }
+
+  .invlist-card {
+    padding: 13px 12px;
+  }
+
+  .invlist-cust-icon-box {
+    width: 34px;
+    height: 34px;
+  }
+
+  .invlist-cust-name,
+  .invlist-amount {
+    font-size: 13.5px;
+  }
+
+  .invlist-card-actions {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  .invlist-panel-dates {
+    grid-template-columns: 1fr;
+  }
+
+  .invlist-pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import FormField from '../FormField';
 import { getCustomers, createCustomer, updateCustomer } from '../../api/customers';
 import { INDIAN_STATES, getStateCode } from '../../utils/states';
-import { Plus, X, Search } from 'lucide-react';
+import { Plus, X, Search, Users } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import '../../pages/InvoiceNew.css';
 
 function useDebounce(value, delay = 350) {
   const [debounced, setDebounced] = useState(value);
@@ -14,7 +15,7 @@ function useDebounce(value, delay = 350) {
   return debounced;
 }
 
-/* ── Add New Party Modal ─────────────────────────────────── */
+/* ── Add / Edit Party Modal ─────────────────────────────────── */
 function AddPartyModal({ onClose, onCreated, initialPartyType = 'CUSTOMER', initialData = null }) {
   const isEditMode = !!initialData;
   const [form, setForm] = useState(initialData ? { ...initialData } : {
@@ -81,7 +82,6 @@ function AddPartyModal({ onClose, onCreated, initialPartyType = 'CUSTOMER', init
             <div className="form-grid">
               <FormField label="Customer Name" name="name" id="new_cust_name" required
                 value={form.name} onChange={handleChange} error={errors.name} placeholder="e.g. ABC Traders" />
-
 
               <div className="form-field span-2">
                 <label>GST Registration <span className="required">*</span></label>
@@ -154,8 +154,8 @@ function AddPartyModal({ onClose, onCreated, initialPartyType = 'CUSTOMER', init
 function CustomerDisplay({ customer, onClear, onEdit }) {
   const fields = [
     ['GST Status', customer.gst_registered ? 'GST Registered' : 'Unregistered'],
-    customer.gst_registered 
-      ? ['GSTIN', customer.gstin || '—'] 
+    customer.gst_registered
+      ? ['GSTIN', customer.gstin || '—']
       : ['Aadhaar No', customer.aadhaar_no || 'Not Provided'],
     ['Address',    customer.address],
     ['State',      customer.state],
@@ -164,18 +164,10 @@ function CustomerDisplay({ customer, onClear, onEdit }) {
     ['Email',      customer.email],
   ];
   return (
-    <div style={{
-      background: 'var(--color-bg)',
-      border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-md)',
-      padding: 'var(--space-4)',
-      marginTop: 'var(--space-2)',
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-        <span style={{ fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--font-size-sm)' }}>
-          {customer.name}
-        </span>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+    <div className="invnew-selected-cust">
+      <div className="invnew-selected-cust-top">
+        <span className="invnew-selected-cust-name">{customer.name}</span>
+        <div className="invnew-selected-cust-actions">
           {onEdit && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}>
               Edit
@@ -186,36 +178,32 @@ function CustomerDisplay({ customer, onClear, onEdit }) {
           </button>
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 'var(--space-2)' }}>
-        {fields.map(([label, value]) => value ? (
+      <div className="invnew-selected-cust-grid">
+        {fields.map(([label, value]) => (value ? (
           <div key={label}>
-            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {label}
-            </span>
-            <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>{value}</div>
+            <div className="invnew-selected-cust-label">{label}</div>
+            <div className="invnew-selected-cust-val">{value}</div>
           </div>
-        ) : null)}
+        ) : null))}
       </div>
     </div>
   );
 }
 
 /* ── Main CustomerSelector ──────────────────────────────────── */
-/**
- * Props:
- *   selected   customer object | null
- *   onSelect   (customer) => void
- *   error      string | null
- *   partyType  string | array | null
- *   label      string (optional, overrides default)
- *   helperText string (optional)
- */
-export default function CustomerSelector({ selected, onSelect, error, partyType, label, helperText }) {
+export default function CustomerSelector({
+  selected,
+  onSelect,
+  error,
+  partyType,
+  label,
+  helperText,
+  cardMode = false,
+}) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
-  const [showModal, setShowModal] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const debouncedQuery = useDebounce(query, 350);
@@ -227,7 +215,7 @@ export default function CustomerSelector({ selected, onSelect, error, partyType,
       return;
     }
     setSearching(true);
-    let params = { search: debouncedQuery, is_active: 'true' };
+    const params = { search: debouncedQuery, is_active: 'true' };
     if (partyType) {
       if (Array.isArray(partyType)) {
         params.party_type_in = partyType.join(',');
@@ -270,81 +258,78 @@ export default function CustomerSelector({ selected, onSelect, error, partyType,
     setQuery('');
   };
 
-  return (
+  const content = (
     <div style={{ position: 'relative' }}>
-      <label className="form-label" style={{ display: 'block', marginBottom: helperText ? '0.25rem' : '0.5rem' }}>
-        {label || 'Customer / Receiver'}
-      </label>
-      {helperText && (
-        <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>
-          {helperText}
-        </div>
+      {!cardMode && (
+        <>
+          <label className="form-label" style={{ display: 'block', marginBottom: helperText ? '0.25rem' : '0.5rem' }}>
+            {label || 'Customer / Receiver'}
+          </label>
+          {helperText && (
+            <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>
+              {helperText}
+            </div>
+          )}
+        </>
       )}
 
       {selected ? (
         <CustomerDisplay customer={selected} onClear={handleClear} onEdit={() => setEditModalOpen(true)} />
       ) : (
         <div ref={wrapperRef} style={{ position: 'relative' }}>
-          <div className="search-bar" style={{ position: 'relative' }}>
-            <span className="search-bar-icon" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}><Search size={16} /></span>
-            <input
-              id="customer-search-input"
-              type="text"
-              className={`form-control${error ? ' error' : ''}`}
-              style={{ paddingLeft: '2.5rem' }}
-              placeholder="Search customer by name, GSTIN, or phone…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => results.length > 0 && setOpen(true)}
-              autoComplete="off"
-            />
-          </div>
+          <div className="invnew-cust-row">
+            <div className="invnew-cust-search-col">
+              <div className="invnew-input-wrap">
+                <span className="invnew-input-icon" aria-hidden="true">
+                  <Search size={16} />
+                </span>
+                <input
+                  id="customer-search-input"
+                  type="text"
+                  className={`invnew-input${error ? ' error' : ''}`}
+                  placeholder="Search customer by name, GSTIN, or phone"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => results.length > 0 && setOpen(true)}
+                  autoComplete="off"
+                />
+              </div>
 
-          {open && (
-            <ul style={{
-              position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
-              background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-md)',
-              zIndex: 150, maxHeight: '260px', overflowY: 'auto', listStyle: 'none', margin: 0, padding: 0,
-            }}>
-              {searching && <li style={{ padding: 'var(--space-4)', textAlign: 'center' }}>Searching…</li>}
-              {!searching && results.length === 0 && <li style={{ padding: 'var(--space-4)', textAlign: 'center' }}>No results</li>}
-              {results.map((r) => (
-                <li
-                  key={r.id}
-                  style={{
-                    padding: 'var(--space-3) var(--space-4)',
-                    cursor: 'pointer',
-                    borderBottom: '1px solid var(--color-border)',
-                  }}
-                  onClick={() => handleSelect(r)}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-subtle)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                >
-                  <div style={{ fontWeight: 500, color: 'var(--color-text)' }}>{r.name}</div>
-                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginTop: '0.25rem', display: 'flex', gap: '1rem' }}>
-                    <span style={{ fontWeight: 600, color: 'var(--color-primary)' }}>
-                      {r.party_type ? r.party_type.charAt(0) + r.party_type.slice(1).toLowerCase() : 'Customer'}
-                    </span>
-                    <span>{r.gst_registered ? `GSTIN: ${r.gstin}` : `Aadhaar: ${r.aadhaar_no || 'N/A'}`}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+              {open && (
+                <ul className="invnew-cust-dropdown">
+                  {searching && <li style={{ padding: '12px', textAlign: 'center', color: '#9aa5ae' }}>Searching…</li>}
+                  {!searching && results.length === 0 && <li style={{ padding: '12px', textAlign: 'center', color: '#9aa5ae' }}>No results</li>}
+                  {results.map((r) => (
+                    <li
+                      key={r.id}
+                      className="invnew-cust-option"
+                      onClick={() => handleSelect(r)}
+                    >
+                      <div style={{ fontWeight: 600, color: '#f3f6f7', fontSize: '14px' }}>{r.name}</div>
+                      <div style={{ fontSize: '12px', color: '#9aa5ae', marginTop: '3px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 600, color: '#3dd1b4' }}>
+                          {r.party_type ? r.party_type.charAt(0) + r.party_type.slice(1).toLowerCase() : 'Customer'}
+                        </span>
+                        <span>{r.gst_registered ? `GSTIN: ${r.gstin}` : `Aadhaar: ${r.aadhaar_no || 'N/A'}`}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
-          {error && <p className="form-error" style={{ marginTop: 'var(--space-2)' }}>{error}</p>}
-
-          <div style={{ marginTop: '0.75rem' }}>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              id="add-customer-shortcut-btn"
+              className="invnew-add-outline-btn"
               onClick={() => setAddModalOpen(true)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
             >
-              <Plus size={16} /> {label === 'PARTY' ? 'Add New Party' : 'Add New Customer'}
+              <Plus size={15} />
+              <span>{label === 'PARTY' ? 'Add Party' : 'Add Customer'}</span>
             </button>
           </div>
+
+          {error && <p className="form-error" style={{ marginTop: '6px' }}>{error}</p>}
         </div>
       )}
 
@@ -365,10 +350,26 @@ export default function CustomerSelector({ selected, onSelect, error, partyType,
           onClose={() => setEditModalOpen(false)}
           onCreated={(updatedCust) => {
             setEditModalOpen(false);
-            onSelect(updatedCust); // Update the parent's selected state
+            onSelect(updatedCust);
           }}
         />
       )}
+    </div>
+  );
+
+  if (!cardMode) {
+    return content;
+  }
+
+  return (
+    <div className="invnew-card">
+      <div className="invnew-card-header">
+        <span className="invnew-card-title-group">
+          <span className="invnew-card-icon"><Users size={18} /></span>
+          <span>{label || 'Customer / Receiver'}</span>
+        </span>
+      </div>
+      {content}
     </div>
   );
 }

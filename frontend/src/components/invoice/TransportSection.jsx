@@ -1,4 +1,4 @@
-import FormField from '../FormField';
+import { Truck, User } from 'lucide-react';
 
 /**
  * TransportSection — transport name and vehicle number.
@@ -10,28 +10,56 @@ import FormField from '../FormField';
  */
 export default function TransportSection({ data, errors, onChange }) {
   return (
-    <div className="card">
-      <div className="card-title">Transport Information</div>
-      <div className="form-grid">
-        <FormField
-          label="Transporter Name"
-          name="transport_name"
-          id="transport_name"
-          value={data.transport_name}
-          onChange={(e) => onChange('transport_name', e.target.value)}
-          error={errors.transport_name}
-          placeholder="e.g. ABC Transport Co."
-        />
-        <FormField
-          label="Vehicle Number"
-          name="vehicle_number"
-          id="vehicle_number"
-          value={data.vehicle_number}
-          onChange={(e) => onChange('vehicle_number', e.target.value)}
-          error={errors.vehicle_number}
-          placeholder="e.g. AP 39 XX 1234"
-          help="Stored exactly as entered — alphanumeric with spaces is supported"
-        />
+    <div className="invnew-card">
+      <div className="invnew-card-header">
+        <span className="invnew-card-title-group">
+          <span className="invnew-card-icon"><Truck size={18} /></span>
+          <span>Transport Information</span>
+        </span>
+      </div>
+
+      <div className="invnew-grid-2">
+        <div className="invnew-field">
+          <label className="invnew-label" htmlFor="transport_name">
+            Transporter Name
+          </label>
+          <div className="invnew-input-wrap">
+            <span className="invnew-input-icon" aria-hidden="true">
+              <User size={16} />
+            </span>
+            <input
+              id="transport_name"
+              name="transport_name"
+              type="text"
+              className={`invnew-input${errors.transport_name ? ' error' : ''}`}
+              value={data.transport_name}
+              onChange={(e) => onChange('transport_name', e.target.value)}
+              placeholder="e.g. ABC Transport Co."
+            />
+          </div>
+          {errors.transport_name && <p className="form-error">{errors.transport_name}</p>}
+        </div>
+
+        <div className="invnew-field">
+          <label className="invnew-label" htmlFor="vehicle_number">
+            Vehicle Number
+          </label>
+          <div className="invnew-input-wrap">
+            <span className="invnew-input-icon" aria-hidden="true">
+              <Truck size={16} />
+            </span>
+            <input
+              id="vehicle_number"
+              name="vehicle_number"
+              type="text"
+              className={`invnew-input${errors.vehicle_number ? ' error' : ''}`}
+              value={data.vehicle_number}
+              onChange={(e) => onChange('vehicle_number', e.target.value)}
+              placeholder="e.g. AP 39 XX 1234"
+            />
+          </div>
+          {errors.vehicle_number && <p className="form-error">{errors.vehicle_number}</p>}
+        </div>
       </div>
     </div>
   );
