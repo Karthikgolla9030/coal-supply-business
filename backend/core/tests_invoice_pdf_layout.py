@@ -78,6 +78,7 @@ class InvoicePDFLayoutTestCase(unittest.TestCase):
             aadhaar_no=''
         )
         cls.logo_path = os.path.join(settings.BASE_DIR, 'core', 'static', 'core', 'images', 'logo.jpg')
+        cls.right_logo_path = os.path.join(settings.BASE_DIR, 'core', 'static', 'core', 'images', 'logo_right.jpg')
 
     def _render_pdf(self, invoice, items, customer=None, copy_type='ORIGINAL'):
         context = {
@@ -88,7 +89,8 @@ class InvoicePDFLayoutTestCase(unittest.TestCase):
             'financial_year': '2026-27',
             'copy_type': copy_type,
             'delivery_district': 'Chittoor',
-            'business_logo_path': self.logo_path if os.path.exists(self.logo_path) else ''
+            'business_logo_path': self.logo_path if os.path.exists(self.logo_path) else '',
+            'business_right_logo_path': self.right_logo_path if os.path.exists(self.right_logo_path) else ''
         }
         html_str = render_to_string('invoice_pdf.html', context)
         pdf_io = io.BytesIO()
@@ -129,6 +131,9 @@ class InvoicePDFLayoutTestCase(unittest.TestCase):
         ]
         doc = self._render_pdf(invoice, items)
         self.assertEqual(len(doc), 1, "Single item invoice should fit on exactly 1 page")
+        self.assertTrue(os.path.exists(self.right_logo_path), "Right logo asset should exist")
+        jpeg_images = [img for img in doc.reader.pages[0].images if img.name.lower().endswith('.jpg')]
+        self.assertEqual(len(jpeg_images), 2, "Both left and right header logos should be embedded")
         page = doc[0]
         text = page.get_text()
         self.assertIn("HSN CODE", text)

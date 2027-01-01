@@ -879,6 +879,7 @@ class InvoiceViewSet(viewsets.GenericViewSet):
             "copy_type": getattr(invoice, "_copy_type", "ORIGINAL"),
             "delivery_district": get_delivery_district(invoice.customer.address, invoice.customer.state),
             "business_logo_path": os.path.join(settings.BASE_DIR, "core", "static", "core", "images", "logo.jpg"),
+            "business_right_logo_path": os.path.join(settings.BASE_DIR, "core", "static", "core", "images", "logo_right.jpg"),
         }
         html_string = render_to_string("invoice_pdf.html", context)
         

@@ -185,7 +185,11 @@
                     
                     <div style="font-size: 12px; font-weight: normal; margin-top: 3px;">DEALERS IN : COAL SUPPLIERS</div>
                   </td>
-                  <td style="width: 130px; border: none;"></td>
+                  <td style="width: 130px; text-align: right; vertical-align: middle; border: none; padding-right: 10px;">
+                    {% if business_right_logo_path %}
+                      <img src="{{ business_right_logo_path }}" style="width: 66px; height: 90px;" />
+                    {% endif %}
+                  </td>
                 </tr>
               </table>
             </td>
