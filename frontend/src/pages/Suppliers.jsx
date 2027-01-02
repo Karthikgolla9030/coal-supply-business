@@ -1,19 +1,11 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   AlertCircle,
-  Check,
+  Building2,
   CheckCircle,
   ChevronDown,
-  Copy,
   Edit2,
-  FileText,
-  Hash,
-  Lock,
-  Map as MapIcon,
-  MapPin,
-  Phone,
   Save,
-  Truck,
 } from 'lucide-react';
 import {
   PRIMARY_SUPPLIER_META,
@@ -51,18 +43,6 @@ function extractErrors(responseData) {
   return out;
 }
 
-function copyTextFallback(text) {
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  document.execCommand('copy');
-  document.body.removeChild(textarea);
-}
-
 export default function SuppliersPage() {
   const [supplier, setSupplier] = useState(null);
   const [form, setForm] = useState(EMPTY_DETAILS);
@@ -72,8 +52,6 @@ export default function SuppliersPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState(null);
-  const [copiedField, setCopiedField] = useState(null);
-  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +87,6 @@ export default function SuppliersPage() {
 
     return () => {
       cancelled = true;
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -139,31 +116,6 @@ export default function SuppliersPage() {
     setForm((prev) => ({ ...prev, [name]: nextValue }));
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
-  };
-
-  const handleCopy = async (key, rawValue) => {
-    const text = rawValue ? String(rawValue).trim() : '';
-    if (!text) return;
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        copyTextFallback(text);
-      }
-      setCopiedField(key);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopiedField(null), 1800);
-    } catch {
-      try {
-        copyTextFallback(text);
-        setCopiedField(key);
-        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-        copyTimerRef.current = setTimeout(() => setCopiedField(null), 1800);
-      } catch {
-        setAlert({ type: 'error', message: 'Unable to copy to clipboard.' });
-      }
     }
   };
 
@@ -206,67 +158,30 @@ export default function SuppliersPage() {
   };
 
   const displayName = supplier?.name || PRIMARY_SUPPLIER_META.name;
-
-  const detailRows = [
-    {
-      key: 'name',
-      label: 'Supplier Name',
-      value: displayName,
-      icon: Truck,
-      fixed: true,
-    },
-    {
-      key: 'gstin',
-      label: 'GSTIN',
-      value: supplier?.gstin || '',
-      icon: Hash,
-      copyable: true,
-    },
-    {
-      key: 'phone',
-      label: 'Contact Number',
-      value: supplier?.phone || '',
-      icon: Phone,
-      isPhone: true,
-      copyable: true,
-    },
-    {
-      key: 'state',
-      label: 'State',
-      value: supplier?.state || '',
-      icon: MapIcon,
-    },
-    {
-      key: 'address',
-      label: 'Address',
-      value: supplier?.address || '',
-      icon: MapPin,
-      multiline: true,
-    },
-    {
-      key: 'notes',
-      label: 'Notes',
-      value: supplier?.notes || '',
-      icon: FileText,
-      multiline: true,
-    },
-  ];
+  const hasGstin = Boolean(supplier?.gstin && supplier.gstin.trim());
+  const hasPhone = Boolean(supplier?.phone && supplier.phone.trim());
+  const hasState = Boolean(supplier?.state && supplier.state.trim());
+  const hasAddress = Boolean(supplier?.address && supplier.address.trim());
+  const hasNotes = Boolean(supplier?.notes && supplier.notes.trim());
 
   return (
     <div className="page-content sup-page">
-      {/* Primary SCCL Profile Card */}
-      <section className="sup-profile-card" aria-label="Primary Supplier Profile">
+      {/* Top Supplier Summary Card */}
+      <section className="sup-profile-card" aria-label="Primary Supplier Summary">
         <div className="sup-profile-main">
           <div className="sup-profile-icon-box" aria-hidden="true">
-            <Truck size={22} strokeWidth={1.85} />
+            <Building2 size={22} strokeWidth={1.85} />
           </div>
+
+          <div className="sup-profile-divider" aria-hidden="true" />
 
           <div className="sup-profile-text">
             <h2 className="sup-profile-name">{displayName}</h2>
-            <div className="sup-profile-badges">
-              <span className="sup-code-badge">{PRIMARY_SUPPLIER_META.shortName}</span>
-              <span className="sup-role-pill">{PRIMARY_SUPPLIER_META.roleLabel}</span>
-            </div>
+            <p className="sup-profile-subtitle">
+              <span className="sup-profile-code">{PRIMARY_SUPPLIER_META.shortName}</span>
+              <span className="sup-profile-dot" aria-hidden="true">·</span>
+              <span className="sup-profile-role">{PRIMARY_SUPPLIER_META.roleLabel}</span>
+            </p>
           </div>
         </div>
 
@@ -283,13 +198,10 @@ export default function SuppliersPage() {
         </div>
       )}
 
-      {/* Supplier Business Details Card */}
+      {/* Supplier Details Card */}
       <section className="sup-details-card" aria-label="Supplier Details">
         <div className="sup-details-header">
-          <div className="sup-details-heading">
-            <FileText size={16} className="sup-details-heading-icon" aria-hidden="true" />
-            <span>Supplier Details</span>
-          </div>
+          <h3 className="sup-details-heading">Supplier Details</h3>
 
           {!editing && !loading && supplier && (
             <button
@@ -315,69 +227,59 @@ export default function SuppliersPage() {
           </div>
         ) : editing ? (
           <form className="sup-form" onSubmit={handleSave} noValidate>
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_name_fixed">Supplier Name</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon" aria-hidden="true">
-                  <Lock size={15} />
-                </span>
-                <input
-                  id="sup_name_fixed"
-                  type="text"
-                  className="sup-input sup-input--fixed"
-                  value={displayName}
-                  readOnly
-                  disabled
-                />
-              </div>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_name_fixed">
+                Supplier Name
+              </label>
+              <input
+                id="sup_name_fixed"
+                type="text"
+                className="sup-input sup-input--fixed"
+                value={displayName}
+                readOnly
+                disabled
+              />
             </div>
 
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_gstin">GSTIN</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon" aria-hidden="true">
-                  <Hash size={15} />
-                </span>
-                <input
-                  id="sup_gstin"
-                  name="gstin"
-                  type="text"
-                  maxLength={15}
-                  value={form.gstin}
-                  onChange={handleChange}
-                  placeholder="Optional 15-character GSTIN"
-                  className={`sup-input${errors.gstin ? ' error' : ''}`}
-                />
-              </div>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_gstin">
+                GSTIN
+              </label>
+              <input
+                id="sup_gstin"
+                name="gstin"
+                type="text"
+                maxLength={15}
+                value={form.gstin}
+                onChange={handleChange}
+                placeholder="Optional 15-character GSTIN"
+                className={`sup-input${errors.gstin ? ' error' : ''}`}
+              />
               {errors.gstin && <p className="form-error">{errors.gstin}</p>}
             </div>
 
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_phone">Contact Number</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon" aria-hidden="true">
-                  <Phone size={15} />
-                </span>
-                <input
-                  id="sup_phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="Optional contact number"
-                  className={`sup-input${errors.phone ? ' error' : ''}`}
-                />
-              </div>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_phone">
+                Contact Number
+              </label>
+              <input
+                id="sup_phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="Optional contact number"
+                className={`sup-input${errors.phone ? ' error' : ''}`}
+              />
               {errors.phone && <p className="form-error">{errors.phone}</p>}
             </div>
 
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_state">State</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon" aria-hidden="true">
-                  <MapPin size={15} />
-                </span>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_state">
+                State
+              </label>
+              <div className="sup-select-wrap">
                 <select
                   id="sup_state"
                   name="state"
@@ -399,41 +301,35 @@ export default function SuppliersPage() {
               {errors.state && <p className="form-error">{errors.state}</p>}
             </div>
 
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_address">Address</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon sup-input-icon--top" aria-hidden="true">
-                  <MapPin size={15} />
-                </span>
-                <textarea
-                  id="sup_address"
-                  name="address"
-                  rows={3}
-                  value={form.address}
-                  onChange={handleChange}
-                  placeholder="Optional registered address"
-                  className="sup-textarea"
-                />
-              </div>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_address">
+                Address
+              </label>
+              <textarea
+                id="sup_address"
+                name="address"
+                rows={3}
+                value={form.address}
+                onChange={handleChange}
+                placeholder="Optional registered address"
+                className="sup-textarea"
+              />
               {errors.address && <p className="form-error">{errors.address}</p>}
             </div>
 
-            <div className="sup-field">
-              <label className="sup-label" htmlFor="sup_notes">Notes (Optional)</label>
-              <div className="sup-input-wrap">
-                <span className="sup-input-icon sup-input-icon--top" aria-hidden="true">
-                  <FileText size={15} />
-                </span>
-                <textarea
-                  id="sup_notes"
-                  name="notes"
-                  rows={2}
-                  value={form.notes}
-                  onChange={handleChange}
-                  placeholder="Optional notes"
-                  className="sup-textarea"
-                />
-              </div>
+            <div className="sup-form-field">
+              <label className="sup-form-label" htmlFor="sup_notes">
+                Notes
+              </label>
+              <textarea
+                id="sup_notes"
+                name="notes"
+                rows={2}
+                value={form.notes}
+                onChange={handleChange}
+                placeholder="Optional notes"
+                className="sup-textarea"
+              />
               {errors.notes && <p className="form-error">{errors.notes}</p>}
             </div>
 
@@ -461,53 +357,68 @@ export default function SuppliersPage() {
             </div>
           </form>
         ) : (
-          <div className="sup-info-list">
-            {detailRows.map((row) => {
-              const Icon = row.icon;
-              const hasValue = Boolean(row.value && String(row.value).trim());
-              const isCopied = copiedField === row.key;
+          <div className="sup-info-rows">
+            {/* First row: Full-width Supplier Name */}
+            <div className="sup-info-section">
+              <span className="sup-field-label">Supplier Name</span>
+              <div className="sup-field-value">{displayName}</div>
+            </div>
 
-              return (
-                <div className="sup-info-row" key={row.key}>
-                  <div className="sup-info-label-wrap">
-                    <Icon size={15} className="sup-info-icon" aria-hidden="true" />
-                    <span className="sup-info-label">{row.label}</span>
-                  </div>
-
-                  <div className="sup-info-value-cell">
-                    {row.isPhone && hasValue ? (
-                      <div className="sup-info-value">
-                        <a href={`tel:${row.value}`} className="sup-phone-link">
-                          {row.value}
-                        </a>
-                      </div>
-                    ) : (
-                      <div
-                        className={`sup-info-value${row.multiline ? ' sup-info-value--multiline' : ''}${
-                          !hasValue ? ' sup-info-value--muted' : ''
-                        }`}
-                      >
-                        {hasValue ? row.value : '—'}
-                      </div>
-                    )}
-
-                    {row.fixed && <span className="sup-fixed-tag">Fixed</span>}
-
-                    {row.copyable && hasValue && (
-                      <button
-                        type="button"
-                        className={`sup-copy-btn${isCopied ? ' copied' : ''}`}
-                        onClick={() => handleCopy(row.key, row.value)}
-                        aria-label={isCopied ? `${row.label} copied` : `Copy ${row.label}`}
-                        title={isCopied ? 'Copied!' : `Copy ${row.label}`}
-                      >
-                        {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                      </button>
-                    )}
-                  </div>
+            {/* Second row: GSTIN | Contact Number */}
+            <div className="sup-info-two-col">
+              <div className="sup-info-cell sup-info-cell--left">
+                <span className="sup-field-label">GSTIN</span>
+                <div className={`sup-field-value${!hasGstin ? ' sup-field-value--empty' : ''}`}>
+                  {hasGstin ? supplier.gstin : 'Not provided'}
                 </div>
-              );
-            })}
+              </div>
+
+              <div className="sup-info-cell sup-info-cell--right">
+                <span className="sup-field-label">Contact Number</span>
+                {hasPhone ? (
+                  <div className="sup-field-value">
+                    <a href={`tel:${supplier.phone}`} className="sup-phone-link">
+                      {supplier.phone}
+                    </a>
+                  </div>
+                ) : (
+                  <div className="sup-field-value sup-field-value--empty">Not provided</div>
+                )}
+              </div>
+            </div>
+
+            {/* Third row: State | Address */}
+            <div className="sup-info-two-col">
+              <div className="sup-info-cell sup-info-cell--left">
+                <span className="sup-field-label">State</span>
+                <div className={`sup-field-value${!hasState ? ' sup-field-value--empty' : ''}`}>
+                  {hasState ? supplier.state : 'Not provided'}
+                </div>
+              </div>
+
+              <div className="sup-info-cell sup-info-cell--right">
+                <span className="sup-field-label">Address</span>
+                <div
+                  className={`sup-field-value sup-field-value--multiline${
+                    !hasAddress ? ' sup-field-value--empty' : ''
+                  }`}
+                >
+                  {hasAddress ? supplier.address : 'Not provided'}
+                </div>
+              </div>
+            </div>
+
+            {/* Fourth row: Notes */}
+            <div className="sup-info-section sup-info-section--last">
+              <span className="sup-field-label">Notes</span>
+              <div
+                className={`sup-field-value sup-field-value--multiline${
+                  !hasNotes ? ' sup-field-value--notes-empty' : ''
+                }`}
+              >
+                {hasNotes ? supplier.notes : 'No notes added'}
+              </div>
+            </div>
           </div>
         )}
       </section>
