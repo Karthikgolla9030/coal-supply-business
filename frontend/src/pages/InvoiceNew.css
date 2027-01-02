@@ -269,40 +269,39 @@
   text-overflow: ellipsis;
 }
 
-/* ── Transaction Type Pill Radios ────────────────────────────── */
+/* ── Transaction Type Radios ─────────────────────────────────── */
 .invnew-tx-pills {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 22px;
   flex-wrap: wrap;
+  padding-top: 2px;
 }
 
 .invnew-tx-pill {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 9999px;
-  background: #0b1114;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
   color: #c2cdd2;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .invnew-tx-pill:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  color: #f2f5f6;
 }
 
 .invnew-tx-pill.is-selected {
-  background: rgba(16, 76, 68, 0.35);
-  border-color: #3dd1b4;
-  color: #46dfc2;
+  color: #f3f6f7;
   font-weight: 600;
 }
 
@@ -310,6 +309,7 @@
   appearance: none;
   -webkit-appearance: none;
   width: 17px !important;
+  min-width: 17px !important;
   height: 17px !important;
   min-height: 17px !important;
   margin: 0;
