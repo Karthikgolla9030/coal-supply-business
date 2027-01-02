@@ -7,14 +7,15 @@ import {
   CheckCircle2,
   FileText,
   Filter,
+  FilterX,
   LayoutGrid,
   List,
   Plus,
   RefreshCw,
   Search,
   Users,
-  X,
 } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import { ledgerApi } from '../api/ledger';
 import AddEntryModal from '../components/ledger/AddEntryModal';
 import RecordPaymentModal from '../components/ledger/RecordPaymentModal';
@@ -79,6 +80,7 @@ export default function Ledger() {
   const [paidDateFilter, setPaidDateFilter] = useState('ALL_TIME');
   const [paidPartyFilter, setPaidPartyFilter] = useState('');
   const [paidTypeFilter, setPaidTypeFilter] = useState('ALL');
+  const [showTabFilters, setShowTabFilters] = useState(false);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedEntryDetails, setSelectedEntryDetails] = useState(null);
@@ -224,6 +226,17 @@ export default function Ledger() {
     setActiveTab(tabId);
     setSearchQuery('');
     setOutstandingStatusFilter('ALL');
+    setShowTabFilters(false);
+  };
+
+  const handleClearTabFilters = () => {
+    if (activeTab === 'Paid') {
+      setPaidDateFilter('ALL_TIME');
+      setPaidPartyFilter('');
+      setPaidTypeFilter('ALL');
+    } else {
+      setOutstandingStatusFilter('ALL');
+    }
   };
 
   const emptyConfig =
@@ -240,13 +253,10 @@ export default function Ledger() {
   const selectedPaidTypeLabel =
     PAID_TYPE_OPTIONS.find((o) => o.value === paidTypeFilter)?.label || 'All Types';
 
-  const hasSubFilters = Boolean(
-    searchQuery ||
-      outstandingStatusFilter !== 'ALL' ||
-      paidDateFilter !== 'ALL_TIME' ||
-      paidPartyFilter ||
-      paidTypeFilter !== 'ALL'
-  );
+  const hasTabPanelFilters =
+    activeTab === 'Paid'
+      ? Boolean(paidDateFilter !== 'ALL_TIME' || paidPartyFilter || paidTypeFilter !== 'ALL')
+      : outstandingStatusFilter !== 'ALL';
 
   return (
     <div className="page-content ml-page">
@@ -324,7 +334,7 @@ export default function Ledger() {
             )}
           </div>
 
-          <div className="ml-filter-box">
+          <div className="std-search-row ml-search-row">
             <div className="ml-search-wrap">
               <span className="ml-search-icon" aria-hidden="true">
                 <Search size={16} />
@@ -343,70 +353,76 @@ export default function Ledger() {
               />
             </div>
 
-            {activeTab === 'Paid' ? (
-              <div className="ml-filters-grid">
-                <LedgerFilterDropdown
-                  id="ml-paid-date-filter"
-                  ariaLabel="Filter completed payments by date"
-                  icon={Calendar}
-                  displayLabel={selectedPaidDateLabel}
-                  value={paidDateFilter}
-                  onChange={(e) => setPaidDateFilter(e.target.value)}
-                  options={PAID_DATE_OPTIONS}
-                />
-                <LedgerFilterDropdown
-                  id="ml-paid-party-filter"
-                  ariaLabel="Filter completed payments by party"
-                  icon={Users}
-                  displayLabel={paidPartyFilter || 'All Parties'}
-                  value={paidPartyFilter}
-                  onChange={(e) => setPaidPartyFilter(e.target.value)}
-                  options={paidParties}
-                />
-                <LedgerFilterDropdown
-                  id="ml-paid-type-filter"
-                  ariaLabel="Filter completed payments by type"
-                  icon={Filter}
-                  displayLabel={selectedPaidTypeLabel}
-                  value={paidTypeFilter}
-                  onChange={(e) => setPaidTypeFilter(e.target.value)}
-                  options={PAID_TYPE_OPTIONS}
-                />
-              </div>
-            ) : (
-              <div className="ml-filters-grid" style={{ gridTemplateColumns: 'minmax(0, 220px)' }}>
-                <LedgerFilterDropdown
-                  id="ml-outstanding-status-filter"
-                  ariaLabel="Filter by payment status"
-                  icon={Filter}
-                  displayLabel={selectedOutstandingStatusLabel}
-                  value={outstandingStatusFilter}
-                  onChange={(e) => setOutstandingStatusFilter(e.target.value)}
-                  options={OUTSTANDING_STATUS_OPTIONS}
-                />
-              </div>
-            )}
+            <FilterToggleButton
+              id="ml-tab-filter-toggle"
+              isOpen={showTabFilters}
+              hasActiveFilter={hasTabPanelFilters}
+              ariaLabel="Toggle ledger filters"
+              ariaControls="ml-tab-filter-panel"
+              onClick={() => setShowTabFilters((open) => !open)}
+            />
+          </div>
 
-            {hasSubFilters && (
-              <div className="ml-filter-actions">
-                <span className="ml-section-count">Filtered view</span>
+          {showTabFilters && (
+            <div className="std-filter-panel ml-filter-panel" id="ml-tab-filter-panel">
+              {activeTab === 'Paid' ? (
+                <div className="ml-filters-grid">
+                  <LedgerFilterDropdown
+                    id="ml-paid-date-filter"
+                    ariaLabel="Filter completed payments by date"
+                    icon={Calendar}
+                    displayLabel={selectedPaidDateLabel}
+                    value={paidDateFilter}
+                    onChange={(e) => setPaidDateFilter(e.target.value)}
+                    options={PAID_DATE_OPTIONS}
+                  />
+                  <LedgerFilterDropdown
+                    id="ml-paid-party-filter"
+                    ariaLabel="Filter completed payments by party"
+                    icon={Users}
+                    displayLabel={paidPartyFilter || 'All Parties'}
+                    value={paidPartyFilter}
+                    onChange={(e) => setPaidPartyFilter(e.target.value)}
+                    options={paidParties}
+                  />
+                  <LedgerFilterDropdown
+                    id="ml-paid-type-filter"
+                    ariaLabel="Filter completed payments by type"
+                    icon={Filter}
+                    displayLabel={selectedPaidTypeLabel}
+                    value={paidTypeFilter}
+                    onChange={(e) => setPaidTypeFilter(e.target.value)}
+                    options={PAID_TYPE_OPTIONS}
+                  />
+                </div>
+              ) : (
+                <div className="ml-filters-grid ml-filters-grid--single">
+                  <LedgerFilterDropdown
+                    id="ml-outstanding-status-filter"
+                    ariaLabel="Filter by payment status"
+                    icon={Filter}
+                    displayLabel={selectedOutstandingStatusLabel}
+                    value={outstandingStatusFilter}
+                    onChange={(e) => setOutstandingStatusFilter(e.target.value)}
+                    options={OUTSTANDING_STATUS_OPTIONS}
+                  />
+                </div>
+              )}
+
+              <div className="std-filter-footer">
                 <button
                   type="button"
-                  className="ml-clear-btn"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setOutstandingStatusFilter('ALL');
-                    setPaidDateFilter('ALL_TIME');
-                    setPaidPartyFilter('');
-                    setPaidTypeFilter('ALL');
-                  }}
+                  id="ml-tab-clear-filters"
+                  className="std-clear-btn"
+                  onClick={handleClearTabFilters}
+                  disabled={!hasTabPanelFilters}
                 >
-                  <X size={13} />
+                  <FilterX size={14} />
                   <span>Clear Filters</span>
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {loading ? (
             <div className="ml-loading">

@@ -14,7 +14,9 @@ import {
   Calendar,
   ChevronDown,
   Truck,
+  FilterX,
 } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './Sales.css';
 
 const DATE_FILTER_OPTIONS = [
@@ -171,6 +173,7 @@ export default function SalesPage() {
   const [dateFilter, setDateFilter] = useState('All Time');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   const [page, setPage] = useState(1);
   const [customers, setCustomers] = useState([]);
@@ -255,10 +258,21 @@ export default function SalesPage() {
     setPage(1);
   };
 
+  const handleClearFilters = () => {
+    setCustomerFilter('');
+    setDateFilter('All Time');
+    setCustomStart('');
+    setCustomEnd('');
+    setPage(1);
+  };
+
   const selectedCustomerName =
     customers.find((c) => String(c.id) === String(customerFilter))?.name || 'All Customers';
 
-  const hasActiveFilter = Boolean(debouncedSearch || customerFilter || dateFilter !== 'All Time');
+  const hasPanelFilter = Boolean(
+    customerFilter || dateFilter !== 'All Time' || customStart || customEnd
+  );
+  const hasActiveFilter = Boolean(debouncedSearch || hasPanelFilter);
   const totalPages = Math.max(1, Math.ceil(count / 25));
 
   const summaryCards = [
@@ -339,84 +353,112 @@ export default function SalesPage() {
         ))}
       </section>
 
-      <div className="sales-search-wrap">
-        <span className="sales-search-icon" aria-hidden="true">
-          <Search size={16} />
-        </span>
-        <input
-          id="sale-search"
-          className="sales-search-input"
-          type="text"
-          placeholder="Search by customer, order no, truck..."
-          value={search}
-          onChange={handleSearchChange}
+      <div className="std-search-row">
+        <div className="sales-search-wrap">
+          <span className="sales-search-icon" aria-hidden="true">
+            <Search size={16} />
+          </span>
+          <input
+            id="sale-search"
+            className="sales-search-input"
+            type="text"
+            placeholder="Search by customer, order no, truck..."
+            value={search}
+            onChange={handleSearchChange}
+          />
+        </div>
+
+        <FilterToggleButton
+          id="sale-filter-toggle"
+          isOpen={showFilters}
+          hasActiveFilter={hasPanelFilter}
+          ariaLabel="Filter sales"
+          ariaControls="sale-filter-panel"
+          onClick={() => setShowFilters((open) => !open)}
         />
       </div>
 
-      <div className="sales-filters-row">
-        <label className="sales-filter-picker" title="Filter by customer">
-          <Users size={16} className="sales-filter-icon" aria-hidden="true" />
-          <span className="sales-filter-label">{selectedCustomerName}</span>
-          <ChevronDown size={15} className="sales-filter-chevron" aria-hidden="true" />
-          <select
-            id="sale-customer-filter"
-            aria-label="Filter by customer"
-            value={customerFilter}
-            onChange={handleCustomerChange}
-            className="sales-filter-select"
-          >
-            <option value="">All Customers</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      {showFilters && (
+        <div className="std-filter-panel" id="sale-filter-panel">
+          <div className="sales-filters-row">
+            <label className="sales-filter-picker" title="Filter by customer">
+              <Users size={16} className="sales-filter-icon" aria-hidden="true" />
+              <span className="sales-filter-label">{selectedCustomerName}</span>
+              <ChevronDown size={15} className="sales-filter-chevron" aria-hidden="true" />
+              <select
+                id="sale-customer-filter"
+                aria-label="Filter by customer"
+                value={customerFilter}
+                onChange={handleCustomerChange}
+                className="sales-filter-select"
+              >
+                <option value="">All Customers</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label className="sales-filter-picker" title="Filter by date range">
-          <Calendar size={16} className="sales-filter-icon" aria-hidden="true" />
-          <span className="sales-filter-label">{dateFilter}</span>
-          <ChevronDown size={15} className="sales-filter-chevron" aria-hidden="true" />
-          <select
-            id="sale-date-filter"
-            aria-label="Filter by date range"
-            value={dateFilter}
-            onChange={handleDateFilterChange}
-            className="sales-filter-select"
-          >
-            {DATE_FILTER_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+            <label className="sales-filter-picker" title="Filter by date range">
+              <Calendar size={16} className="sales-filter-icon" aria-hidden="true" />
+              <span className="sales-filter-label">{dateFilter}</span>
+              <ChevronDown size={15} className="sales-filter-chevron" aria-hidden="true" />
+              <select
+                id="sale-date-filter"
+                aria-label="Filter by date range"
+                value={dateFilter}
+                onChange={handleDateFilterChange}
+                className="sales-filter-select"
+              >
+                {DATE_FILTER_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-      {dateFilter === 'Custom Range' && (
-        <div className="sales-custom-range">
-          <input
-            type="date"
-            aria-label="Start date"
-            className="form-input sales-custom-date"
-            value={customStart}
-            onChange={(e) => {
-              setCustomStart(e.target.value);
-              setPage(1);
-            }}
-          />
-          <span className="sales-custom-sep">to</span>
-          <input
-            type="date"
-            aria-label="End date"
-            className="form-input sales-custom-date"
-            value={customEnd}
-            onChange={(e) => {
-              setCustomEnd(e.target.value);
-              setPage(1);
-            }}
-          />
+          {dateFilter === 'Custom Range' && (
+            <div className="sales-custom-range">
+              <input
+                type="date"
+                aria-label="Start date"
+                className="form-input sales-custom-date"
+                value={customStart}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <span className="sales-custom-sep">to</span>
+              <input
+                type="date"
+                aria-label="End date"
+                className="form-input sales-custom-date"
+                value={customEnd}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          )}
+
+          <div className="std-filter-footer">
+            <button
+              type="button"
+              id="sale-clear-filters"
+              className="std-clear-btn"
+              onClick={handleClearFilters}
+              disabled={!hasPanelFilter}
+            >
+              <FilterX size={14} />
+              <span>Clear Filters</span>
+            </button>
+          </div>
         </div>
       )}
 

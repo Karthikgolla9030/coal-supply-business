@@ -4,6 +4,7 @@ import {
   Calendar,
   Eye,
   Filter,
+  FilterX,
   List,
   RefreshCw,
   Search,
@@ -11,6 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import FilterToggleButton from '../FilterToggleButton';
 import { Link } from 'react-router-dom';
 import { ledgerApi } from '../../api/ledger';
 import * as customersApi from '../../api/customers';
@@ -93,6 +95,7 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -170,17 +173,18 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
     setPage(1);
   };
 
-  const hasActiveFilters = Boolean(
-    filters.search ||
-      filters.type_filter !== 'All' ||
+  const hasPanelFilters = Boolean(
+    filters.type_filter !== 'All' ||
       filters.party_id ||
       filters.status_filter ||
       filters.dateFilter !== 'ALL_TIME'
   );
 
+  const hasActiveFilters = Boolean(filters.search || hasPanelFilters);
+
   const handleClearFilters = () => {
-    setFilters({
-      search: '',
+    setFilters((prev) => ({
+      ...prev,
       type_filter: 'All',
       status_filter: '',
       payment_method: '',
@@ -188,7 +192,7 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
       dateFilter: 'ALL_TIME',
       customStart: '',
       customEnd: '',
-    });
+    }));
     setPage(1);
   };
 
@@ -213,8 +217,8 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
 
   return (
     <div className="ml-section-stack">
-      {/* Compact Filter Area */}
-      <div className="ml-filter-box">
+      {/* Search Bar + Filter Toggle Button */}
+      <div className="std-search-row ml-search-row">
         <div className="ml-search-wrap">
           <span className="ml-search-icon" aria-hidden="true">
             <Search size={16} />
@@ -229,76 +233,96 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
           />
         </div>
 
-        <div className="ml-filters-grid">
-          <LedgerFilterDropdown
-            id="ml-txn-activity-filter"
-            ariaLabel="Filter by activity type"
-            icon={Filter}
-            displayLabel={selectedActivityLabel}
-            value={filters.type_filter}
-            onChange={(e) => handleFilterChange('type_filter', e.target.value)}
-            options={ACTIVITY_OPTIONS}
-          />
-          <LedgerFilterDropdown
-            id="ml-txn-party-filter"
-            ariaLabel="Filter by customer or party"
-            icon={Users}
-            displayLabel={selectedPartyLabel}
-            value={filters.party_id}
-            onChange={(e) => handleFilterChange('party_id', e.target.value)}
-            options={partyOptions}
-          />
-          <LedgerFilterDropdown
-            id="ml-txn-status-filter"
-            ariaLabel="Filter by status"
-            icon={Tag}
-            displayLabel={selectedStatusLabel}
-            value={filters.status_filter}
-            onChange={(e) => handleFilterChange('status_filter', e.target.value)}
-            options={STATUS_OPTIONS}
-          />
-          <LedgerFilterDropdown
-            id="ml-txn-date-filter"
-            ariaLabel="Filter by date"
-            icon={Calendar}
-            displayLabel={selectedDateLabel}
-            value={filters.dateFilter}
-            onChange={(e) => handleFilterChange('dateFilter', e.target.value)}
-            options={DATE_OPTIONS}
-          />
-        </div>
+        <FilterToggleButton
+          id="ml-txn-filter-toggle"
+          isOpen={showFilters}
+          hasActiveFilter={hasPanelFilters}
+          ariaLabel="Filter transactions"
+          ariaControls="ml-txn-filter-panel"
+          onClick={() => setShowFilters((open) => !open)}
+        />
+      </div>
 
-        {filters.dateFilter === 'CUSTOM' && (
-          <div className="ml-custom-date-grid">
-            <input
-              type="date"
-              className="ml-date-input"
-              aria-label="Custom start date"
-              value={filters.customStart}
-              onChange={(e) => handleFilterChange('customStart', e.target.value)}
+      {/* Expandable Filter Panel (Hidden by Default) */}
+      {showFilters && (
+        <div className="std-filter-panel ml-filter-panel" id="ml-txn-filter-panel">
+          <div className="ml-filters-grid">
+            <LedgerFilterDropdown
+              id="ml-txn-activity-filter"
+              ariaLabel="Filter by activity type"
+              icon={Filter}
+              displayLabel={selectedActivityLabel}
+              value={filters.type_filter}
+              onChange={(e) => handleFilterChange('type_filter', e.target.value)}
+              options={ACTIVITY_OPTIONS}
             />
-            <input
-              type="date"
-              className="ml-date-input"
-              aria-label="Custom end date"
-              value={filters.customEnd}
-              onChange={(e) => handleFilterChange('customEnd', e.target.value)}
+            <LedgerFilterDropdown
+              id="ml-txn-party-filter"
+              ariaLabel="Filter by customer or party"
+              icon={Users}
+              displayLabel={selectedPartyLabel}
+              value={filters.party_id}
+              onChange={(e) => handleFilterChange('party_id', e.target.value)}
+              options={partyOptions}
+            />
+            <LedgerFilterDropdown
+              id="ml-txn-status-filter"
+              ariaLabel="Filter by status"
+              icon={Tag}
+              displayLabel={selectedStatusLabel}
+              value={filters.status_filter}
+              onChange={(e) => handleFilterChange('status_filter', e.target.value)}
+              options={STATUS_OPTIONS}
+            />
+            <LedgerFilterDropdown
+              id="ml-txn-date-filter"
+              ariaLabel="Filter by date"
+              icon={Calendar}
+              displayLabel={selectedDateLabel}
+              value={filters.dateFilter}
+              onChange={(e) => handleFilterChange('dateFilter', e.target.value)}
+              options={DATE_OPTIONS}
             />
           </div>
-        )}
 
-        {hasActiveFilters && (
-          <div className="ml-filter-actions">
-            <span className="ml-section-count">
-              {totalRecords} {totalRecords === 1 ? 'record' : 'records'}
-            </span>
-            <button type="button" className="ml-clear-btn" onClick={handleClearFilters}>
-              <X size={13} />
+          {filters.dateFilter === 'CUSTOM' && (
+            <div className="ml-custom-date-grid">
+              <input
+                type="date"
+                className="ml-date-input"
+                aria-label="Custom start date"
+                value={filters.customStart}
+                onChange={(e) => handleFilterChange('customStart', e.target.value)}
+              />
+              <input
+                type="date"
+                className="ml-date-input"
+                aria-label="Custom end date"
+                value={filters.customEnd}
+                onChange={(e) => handleFilterChange('customEnd', e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="std-filter-footer ml-panel-footer">
+            {hasActiveFilters && (
+              <span className="ml-section-count">
+                {totalRecords} {totalRecords === 1 ? 'record' : 'records'}
+              </span>
+            )}
+            <button
+              type="button"
+              id="ml-txn-clear-filters"
+              className="std-clear-btn"
+              onClick={handleClearFilters}
+              disabled={!hasPanelFilters}
+            >
+              <FilterX size={14} />
               <span>Clear Filters</span>
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-danger ml-alert">

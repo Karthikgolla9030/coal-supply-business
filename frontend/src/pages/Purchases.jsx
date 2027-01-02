@@ -12,7 +12,9 @@ import {
   Layers,
   Tag,
   FileText,
+  FilterX,
 } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './Purchases.css';
 
 const DATE_FILTER_OPTIONS = [
@@ -153,6 +155,7 @@ export default function PurchasesPage() {
   const [dateFilter, setDateFilter] = useState('All Time');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   const [page, setPage] = useState(1);
   const [suppliers, setSuppliers] = useState([]);
@@ -237,10 +240,21 @@ export default function PurchasesPage() {
     setPage(1);
   };
 
+  const handleClearFilters = () => {
+    setSupplierFilter('');
+    setDateFilter('All Time');
+    setCustomStart('');
+    setCustomEnd('');
+    setPage(1);
+  };
+
   const selectedSupplierName =
     suppliers.find((s) => String(s.id) === String(supplierFilter))?.name || 'All Suppliers';
 
-  const hasActiveFilter = Boolean(debouncedSearch || supplierFilter || dateFilter !== 'All Time');
+  const hasPanelFilter = Boolean(
+    supplierFilter || dateFilter !== 'All Time' || customStart || customEnd
+  );
+  const hasActiveFilter = Boolean(debouncedSearch || hasPanelFilter);
   const totalPages = Math.max(1, Math.ceil(count / 25));
 
   const summaryCards = [
@@ -309,86 +323,114 @@ export default function PurchasesPage() {
         ))}
       </section>
 
-      <div className="purch-search-wrap">
-        <span className="purch-search-icon" aria-hidden="true">
-          <Search size={16} />
-        </span>
-        <input
-          id="purchase-search"
-          className="purch-search-input"
-          type="text"
-          placeholder="Search by supplier, order no, truck..."
-          value={search}
-          onChange={handleSearchChange}
+      <div className="std-search-row">
+        <div className="purch-search-wrap">
+          <span className="purch-search-icon" aria-hidden="true">
+            <Search size={16} />
+          </span>
+          <input
+            id="purchase-search"
+            className="purch-search-input"
+            type="text"
+            placeholder="Search by supplier, order no, truck..."
+            value={search}
+            onChange={handleSearchChange}
+          />
+        </div>
+
+        <FilterToggleButton
+          id="purchase-filter-toggle"
+          isOpen={showFilters}
+          hasActiveFilter={hasPanelFilter}
+          ariaLabel="Filter purchases"
+          ariaControls="purchase-filter-panel"
+          onClick={() => setShowFilters((open) => !open)}
         />
       </div>
 
-      <div className={`purch-filters-row${suppliers.length <= 1 ? ' purch-filters-row--single' : ''}`}>
-        {suppliers.length > 1 && (
-          <label className="purch-filter-picker" title="Filter by supplier">
-            <Truck size={16} className="purch-filter-icon" aria-hidden="true" />
-            <span className="purch-filter-label">{selectedSupplierName}</span>
-            <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
-            <select
-              id="purchase-supplier-filter"
-              aria-label="Filter by supplier"
-              value={supplierFilter}
-              onChange={handleSupplierChange}
-              className="purch-filter-select"
+      {showFilters && (
+        <div className="std-filter-panel" id="purchase-filter-panel">
+          <div className={`purch-filters-row${suppliers.length <= 1 ? ' purch-filters-row--single' : ''}`}>
+            {suppliers.length > 1 && (
+              <label className="purch-filter-picker" title="Filter by supplier">
+                <Truck size={16} className="purch-filter-icon" aria-hidden="true" />
+                <span className="purch-filter-label">{selectedSupplierName}</span>
+                <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
+                <select
+                  id="purchase-supplier-filter"
+                  aria-label="Filter by supplier"
+                  value={supplierFilter}
+                  onChange={handleSupplierChange}
+                  className="purch-filter-select"
+                >
+                  <option value="">All Suppliers</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <label className="purch-filter-picker" title="Filter by date range">
+              <Calendar size={16} className="purch-filter-icon" aria-hidden="true" />
+              <span className="purch-filter-label">{dateFilter}</span>
+              <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
+              <select
+                id="purchase-date-filter"
+                aria-label="Filter by date range"
+                value={dateFilter}
+                onChange={handleDateFilterChange}
+                className="purch-filter-select"
+              >
+                {DATE_FILTER_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {dateFilter === 'Custom Range' && (
+            <div className="purch-custom-range">
+              <input
+                type="date"
+                aria-label="Start date"
+                className="form-input purch-custom-date"
+                value={customStart}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <span className="purch-custom-sep">to</span>
+              <input
+                type="date"
+                aria-label="End date"
+                className="form-input purch-custom-date"
+                value={customEnd}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          )}
+
+          <div className="std-filter-footer">
+            <button
+              type="button"
+              id="purchase-clear-filters"
+              className="std-clear-btn"
+              onClick={handleClearFilters}
+              disabled={!hasPanelFilter}
             >
-              <option value="">All Suppliers</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <label className="purch-filter-picker" title="Filter by date range">
-          <Calendar size={16} className="purch-filter-icon" aria-hidden="true" />
-          <span className="purch-filter-label">{dateFilter}</span>
-          <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
-          <select
-            id="purchase-date-filter"
-            aria-label="Filter by date range"
-            value={dateFilter}
-            onChange={handleDateFilterChange}
-            className="purch-filter-select"
-          >
-            {DATE_FILTER_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {dateFilter === 'Custom Range' && (
-        <div className="purch-custom-range">
-          <input
-            type="date"
-            aria-label="Start date"
-            className="form-input purch-custom-date"
-            value={customStart}
-            onChange={(e) => {
-              setCustomStart(e.target.value);
-              setPage(1);
-            }}
-          />
-          <span className="purch-custom-sep">to</span>
-          <input
-            type="date"
-            aria-label="End date"
-            className="form-input purch-custom-date"
-            value={customEnd}
-            onChange={(e) => {
-              setCustomEnd(e.target.value);
-              setPage(1);
-            }}
-          />
+              <FilterX size={14} />
+              <span>Clear Filters</span>
+            </button>
+          </div>
         </div>
       )}
 

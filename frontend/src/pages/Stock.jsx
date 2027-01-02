@@ -8,14 +8,14 @@ import {
   ChevronDown,
   Coins,
   FileText,
-  Filter,
+  FilterX,
   Layers,
   Search,
   TrendingUp,
   Truck,
-  X,
 } from 'lucide-react';
 import { getStockSummary, getStockMovements } from '../api/stock';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './Stock.css';
 
 const MOVEMENT_FILTER_OPTIONS = [
@@ -252,12 +252,10 @@ export default function StockPage() {
   };
 
   const handleClearFilters = () => {
-    setSearch('');
     setTypeFilter('ALL');
     setDateFilter('All Time');
     setCustomStart('');
     setCustomEnd('');
-    setShowFilterPanel(false);
     setPage(1);
   };
 
@@ -367,7 +365,7 @@ export default function StockPage() {
       </div>
 
       {/* Search Input + Square Icon-Only Filter Button */}
-      <div className="stock-search-row">
+      <div className="std-search-row">
         <div className="stock-search-wrap">
           <span className="stock-search-icon" aria-hidden="true">
             <Search size={16} />
@@ -382,64 +380,59 @@ export default function StockPage() {
           />
         </div>
 
-        <button
-          type="button"
+        <FilterToggleButton
           id="stock-filter-toggle"
-          className={`stock-filter-btn${showFilterPanel ? ' is-open' : ''}`}
+          isOpen={showFilterPanel}
+          hasActiveFilter={hasPanelFilterActive}
+          ariaLabel="Toggle filters"
+          ariaControls="stock-filter-panel"
           onClick={() => setShowFilterPanel((prev) => !prev)}
-          aria-label="Toggle filters"
-          aria-expanded={showFilterPanel}
-          aria-controls="stock-filter-panel"
-        >
-          <Filter size={18} strokeWidth={1.9} />
-          {hasPanelFilterActive && <span className="stock-filter-dot" aria-hidden="true" />}
-        </button>
+        />
       </div>
 
-      {/* Two Dropdown Filters Row: All Movements & All Time */}
-      <div className="stock-filters-row">
-        <label className="stock-filter-picker" title="Filter by movement type">
-          <Layers size={16} className="stock-filter-icon" aria-hidden="true" />
-          <span className="stock-filter-label">{selectedMovementLabel}</span>
-          <ChevronDown size={15} className="stock-filter-chevron" aria-hidden="true" />
-          <select
-            id="stock-type-filter"
-            aria-label="Filter by movement type"
-            className="stock-filter-select"
-            value={typeFilter}
-            onChange={handleTypeChange}
-          >
-            {MOVEMENT_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="stock-filter-picker" title="Filter by date range">
-          <Calendar size={16} className="stock-filter-icon" aria-hidden="true" />
-          <span className="stock-filter-label">{dateFilter}</span>
-          <ChevronDown size={15} className="stock-filter-chevron" aria-hidden="true" />
-          <select
-            id="stock-date-filter"
-            aria-label="Filter by date range"
-            className="stock-filter-select"
-            value={dateFilter}
-            onChange={handleDateFilterChange}
-          >
-            {DATE_FILTER_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {/* Expandable Filter Panel */}
+      {/* Expandable Filter Panel (Hidden by Default) */}
       {showFilterPanel && (
-        <div id="stock-filter-panel" className="stock-filter-panel">
+        <div id="stock-filter-panel" className="std-filter-panel">
+          <div className="stock-filters-row">
+            <label className="stock-filter-picker" title="Filter by movement type">
+              <Layers size={16} className="stock-filter-icon" aria-hidden="true" />
+              <span className="stock-filter-label">{selectedMovementLabel}</span>
+              <ChevronDown size={15} className="stock-filter-chevron" aria-hidden="true" />
+              <select
+                id="stock-type-filter"
+                aria-label="Filter by movement type"
+                className="stock-filter-select"
+                value={typeFilter}
+                onChange={handleTypeChange}
+              >
+                {MOVEMENT_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="stock-filter-picker" title="Filter by date range">
+              <Calendar size={16} className="stock-filter-icon" aria-hidden="true" />
+              <span className="stock-filter-label">{dateFilter}</span>
+              <ChevronDown size={15} className="stock-filter-chevron" aria-hidden="true" />
+              <select
+                id="stock-date-filter"
+                aria-label="Filter by date range"
+                className="stock-filter-select"
+                value={dateFilter}
+                onChange={handleDateFilterChange}
+              >
+                {DATE_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <div className="stock-date-range-grid">
             <div className="stock-panel-field">
               <label className="stock-panel-label" htmlFor="stock-date-from">
@@ -476,14 +469,15 @@ export default function StockPage() {
             </div>
           </div>
 
-          <div className="stock-panel-actions">
+          <div className="std-filter-footer">
             <button
               type="button"
               id="stock-clear-filters"
-              className="stock-clear-btn"
+              className="std-clear-btn"
               onClick={handleClearFilters}
+              disabled={!hasPanelFilterActive}
             >
-              <X size={14} />
+              <FilterX size={14} />
               <span>Clear Filters</span>
             </button>
           </div>

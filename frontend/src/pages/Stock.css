@@ -182,13 +182,6 @@
 }
 
 /* ── Search + Square Icon-Only Filter Button Row ─────────────── */
-.stock-search-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
 .stock-search-wrap {
   position: relative;
   flex: 1;
@@ -231,50 +224,11 @@
   background: #121b20 !important;
 }
 
-.stock-filter-btn {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  border-radius: 10px;
-  background: #0d1619;
-  border: 1px solid rgba(61, 209, 180, 0.42);
-  color: #3dd1b4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.stock-filter-btn:hover,
-.stock-filter-btn.is-open {
-  border-color: #46dfc2;
-  background: #122429;
-}
-
-.stock-filter-btn:active {
-  transform: scale(0.97);
-}
-
-.stock-filter-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #3dd1b4;
-}
-
 /* ── Two Dropdown Filters Row (All Movements | All Time) ─────── */
 .stock-filters-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-bottom: 16px;
 }
 
 .stock-filter-picker {
@@ -282,11 +236,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 42px;
+  height: 40px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 10px;
-  background: #10171b;
+  background: #0b1114;
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #e4ecee;
   cursor: pointer;
@@ -333,18 +287,7 @@
   font-size: 16px !important;
 }
 
-/* ── Expandable Filter Panel (Custom Dates & Clear) ──────────── */
-.stock-filter-panel {
-  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
+/* ── Expandable Filter Panel Date Inputs ────────────────────── */
 .stock-date-range-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

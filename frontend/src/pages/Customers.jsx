@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
 import { getCustomers } from '../api/customers';
 import { clearApiCache } from '../api/client';
-import { Search, Users, Plus, Phone, MapPin, CreditCard, Filter } from 'lucide-react';
+import { Search, Users, Plus, Phone, MapPin, CreditCard, FilterX } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './Customers.css';
 
 function useDebounce(value, delay = 350) {
@@ -35,7 +36,7 @@ export default function CustomersPage() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
   const [partyType] = useState('');
   const [page, setPage] = useState(1);
 
@@ -148,6 +149,8 @@ export default function CustomersPage() {
     setPage(1);
   };
 
+  const hasPanelFilter = statusFilter !== 'all';
+
   const totalPages = Math.max(1, Math.ceil(count / 25));
   const subtitleCount = loading && count === 0
     ? 'Loading...'
@@ -169,7 +172,7 @@ export default function CustomersPage() {
         </button>
       </div>
 
-      <div className="cust-search-row">
+      <div className="std-search-row">
         <div className="cust-search-wrap">
           <span className="cust-search-icon" aria-hidden="true">
             <Search size={16} />
@@ -184,35 +187,49 @@ export default function CustomersPage() {
           />
         </div>
 
-        <button
-          type="button"
-          className={`cust-filter-btn${showFilters ? ' is-open' : ''}`}
-          aria-label="Toggle status filters"
-          aria-expanded={showFilters}
+        <FilterToggleButton
+          id="customer-filter-toggle"
+          isOpen={showFilters}
+          hasActiveFilter={hasPanelFilter}
+          ariaLabel="Toggle customer filters"
+          ariaControls="customer-filter-panel"
           onClick={() => setShowFilters((open) => !open)}
-        >
-          <Filter size={17} />
-        </button>
+        />
       </div>
 
       {showFilters && (
-        <div className="cust-filter-pills" role="tablist" aria-label="Customer status filter">
-          {[
-            { key: 'all', label: `All (${statusCounts.all})` },
-            { key: 'active', label: `Active (${statusCounts.active})` },
-            { key: 'inactive', label: `Inactive (${statusCounts.inactive})` },
-          ].map((pill) => (
+        <div className="std-filter-panel" id="customer-filter-panel">
+          <div className="cust-filter-pills" role="tablist" aria-label="Customer status filter">
+            {[
+              { key: 'all', label: `All (${statusCounts.all})` },
+              { key: 'active', label: `Active (${statusCounts.active})` },
+              { key: 'inactive', label: `Inactive (${statusCounts.inactive})` },
+            ].map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === pill.key}
+                className={`cust-pill-btn${statusFilter === pill.key ? ' active' : ''}`}
+                onClick={() => handleStatusSelect(pill.key)}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="std-filter-footer">
             <button
-              key={pill.key}
               type="button"
-              role="tab"
-              aria-selected={statusFilter === pill.key}
-              className={`cust-pill-btn${statusFilter === pill.key ? ' active' : ''}`}
-              onClick={() => handleStatusSelect(pill.key)}
+              id="customer-clear-filters"
+              className="std-clear-btn"
+              onClick={() => handleStatusSelect('all')}
+              disabled={!hasPanelFilter}
             >
-              {pill.label}
+              <FilterX size={14} />
+              <span>Clear Filters</span>
             </button>
-          ))}
+          </div>
         </div>
       )}
 

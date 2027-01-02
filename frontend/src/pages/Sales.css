@@ -187,9 +187,9 @@
 /* ── Search & Filter Controls ────────────────────────────────── */
 .sales-search-wrap {
   position: relative;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 44px;
-  margin-bottom: 10px;
 }
 
 .sales-search-icon {
@@ -231,7 +231,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-bottom: 16px;
 }
 
 .sales-filter-picker {
@@ -239,11 +238,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 42px;
+  height: 40px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 10px;
-  background: #10171b;
+  background: #0b1114;
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #e4ecee;
   cursor: pointer;
@@ -295,17 +294,15 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: -6px;
-  margin-bottom: 16px;
 }
 
 .sales-custom-date {
   flex: 1 1 130px;
   min-width: 0;
-  min-height: 40px !important;
-  height: 40px !important;
-  font-size: 13.5px !important;
-  background: #10171b !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  font-size: 13px !important;
+  background: #0b1114 !important;
   color-scheme: dark;
 }
 
@@ -621,7 +618,6 @@
 
   .sales-filters-row {
     gap: 8px;
-    margin-bottom: 14px;
   }
 
   .sales-filter-picker {

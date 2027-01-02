@@ -5,7 +5,6 @@ import { getCustomers } from '../api/customers';
 import {
   Search,
   Plus,
-  Filter,
   FilterX,
   Download,
   Eye,
@@ -17,6 +16,7 @@ import {
   User,
   Truck,
 } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './InvoiceList.css';
 
 const DATE_PRESETS = [
@@ -190,8 +190,12 @@ export default function InvoiceList() {
   };
 
   const handleClearFilters = () => {
-    setSearchInput('');
-    setSearchParams({});
+    setSearchParams((prev) => {
+      const next = new URLSearchParams();
+      const search = prev.get('search');
+      if (search) next.set('search', search);
+      return next;
+    });
   };
 
   const handlePageChange = (newPage) => {
@@ -255,7 +259,8 @@ export default function InvoiceList() {
       maximumFractionDigits: 2,
     }).format(amount || 0);
 
-  const hasFilters = Boolean(selectedCustomerId || dateFrom || dateTo || selectedType || currentSearchParam);
+  const hasPanelFilters = Boolean(selectedCustomerId || dateFrom || dateTo || selectedType);
+  const hasFilters = Boolean(hasPanelFilters || currentSearchParam);
 
   return (
     <div className="page-content invlist-page">
@@ -273,7 +278,7 @@ export default function InvoiceList() {
       </div>
 
       {/* Search + Square Icon-Only Filter Button */}
-      <div className="invlist-search-row">
+      <div className="std-search-row">
         <div className="invlist-search-wrap">
           <span className="invlist-search-icon" aria-hidden="true">
             <Search size={16} />
@@ -288,84 +293,64 @@ export default function InvoiceList() {
           />
         </div>
 
-        <button
-          type="button"
+        <FilterToggleButton
           id="invoice-filter-toggle"
-          className={`invlist-filter-btn${showFilterPanel ? ' is-open' : ''}`}
-          aria-label="Filter invoices"
-          aria-expanded={showFilterPanel}
+          isOpen={showFilterPanel}
+          hasActiveFilter={hasPanelFilters}
+          ariaLabel="Filter invoices"
+          ariaControls="invoice-filter-panel"
           onClick={() => setShowFilterPanel((open) => !open)}
-        >
-          <Filter size={18} strokeWidth={1.9} />
-          {hasFilters && <span className="invlist-filter-dot" aria-hidden="true" />}
-        </button>
+        />
       </div>
 
-      {/* 3 Evenly Spaced Dropdown Filters */}
-      <div className="invlist-filters-scroll">
-        <div className="invlist-filters-row">
-          <label className="invlist-filter-picker" title="Filter by customer">
-            <Users size={15} className="invlist-filter-icon" aria-hidden="true" />
-            <span className="invlist-filter-label">{selectedCustomerName}</span>
-            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
-            <select
-              id="invoice-customer-filter"
-              aria-label="Filter by customer"
-              value={selectedCustomerId}
-              onChange={(e) => updateFilter('customer', e.target.value)}
-              className="invlist-filter-select"
-            >
-              <option value="">All Customers</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="invlist-filter-picker" title="Filter by date">
-            <Calendar size={15} className="invlist-filter-icon" aria-hidden="true" />
-            <span className="invlist-filter-label">{selectedDateLabel}</span>
-            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
-            <select
-              id="invoice-date-filter"
-              aria-label="Filter by date"
-              value={selectedDateLabel}
-              onChange={(e) => handleDatePresetChange(e.target.value)}
-              className="invlist-filter-select"
-            >
-              {DATE_PRESETS.map((preset) => (
-                <option key={preset} value={preset}>
-                  {preset}
-                </option>
-              ))}
-              {selectedDateLabel === 'Custom' && <option value="Custom">Custom</option>}
-            </select>
-          </label>
-
-          <label className="invlist-filter-picker" title="Filter by transaction type">
-            <Layers size={15} className="invlist-filter-icon" aria-hidden="true" />
-            <span className="invlist-filter-label">{selectedTypeLabel}</span>
-            <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
-            <select
-              id="invoice-type-filter"
-              aria-label="Filter by transaction type"
-              value={selectedType}
-              onChange={(e) => updateFilter('transaction_type', e.target.value)}
-              className="invlist-filter-select"
-            >
-              <option value="">All Types</option>
-              <option value="CASH">Cash</option>
-              <option value="CREDIT">Credit</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      {/* Expandable Explicit Date Range Panel */}
+      {/* Expandable Filter Panel (Hidden by Default) */}
       {showFilterPanel && (
-        <div className="invlist-filter-panel" id="invoice-filter-panel">
+        <div className="std-filter-panel" id="invoice-filter-panel">
+          <div className="invlist-panel-grid">
+            <div className="invlist-panel-field">
+              <label className="invlist-panel-label" htmlFor="invoice-customer-filter">Customer</label>
+              <label className="invlist-filter-picker" title="Filter by customer">
+                <Users size={15} className="invlist-filter-icon" aria-hidden="true" />
+                <span className="invlist-filter-label">{selectedCustomerName}</span>
+                <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+                <select
+                  id="invoice-customer-filter"
+                  aria-label="Filter by customer"
+                  value={selectedCustomerId}
+                  onChange={(e) => updateFilter('customer', e.target.value)}
+                  className="invlist-filter-select"
+                >
+                  <option value="">All Customers</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="invlist-panel-field">
+              <label className="invlist-panel-label" htmlFor="invoice-type-filter">Transaction Type</label>
+              <label className="invlist-filter-picker" title="Filter by transaction type">
+                <Layers size={15} className="invlist-filter-icon" aria-hidden="true" />
+                <span className="invlist-filter-label">{selectedTypeLabel}</span>
+                <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+                <select
+                  id="invoice-type-filter"
+                  aria-label="Filter by transaction type"
+                  value={selectedType}
+                  onChange={(e) => updateFilter('transaction_type', e.target.value)}
+                  className="invlist-filter-select"
+                >
+                  <option value="">All Types</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CREDIT">Credit</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div className="invlist-panel-dates">
             <div className="invlist-panel-field">
               <label className="invlist-panel-label" htmlFor="invoice-date-from">Date From</label>
@@ -391,12 +376,32 @@ export default function InvoiceList() {
           </div>
 
           <div className="invlist-panel-footer">
+            <label className="invlist-filter-picker invlist-filter-picker--preset" title="Quick date period">
+              <Calendar size={15} className="invlist-filter-icon" aria-hidden="true" />
+              <span className="invlist-filter-label">{selectedDateLabel}</span>
+              <ChevronDown size={14} className="invlist-filter-chevron" aria-hidden="true" />
+              <select
+                id="invoice-date-filter"
+                aria-label="Quick date period"
+                value={selectedDateLabel}
+                onChange={(e) => handleDatePresetChange(e.target.value)}
+                className="invlist-filter-select"
+              >
+                {DATE_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {preset}
+                  </option>
+                ))}
+                {selectedDateLabel === 'Custom' && <option value="Custom">Custom</option>}
+              </select>
+            </label>
+
             <button
               type="button"
-              className="invlist-clear-btn"
+              className="std-clear-btn"
               id="invoice-clear-filters"
               onClick={handleClearFilters}
-              disabled={!hasFilters && searchInput === ''}
+              disabled={!hasPanelFilters}
             >
               <FilterX size={14} />
               <span>Clear Filters</span>

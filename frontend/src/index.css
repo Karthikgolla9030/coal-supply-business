@@ -1851,4 +1851,103 @@ input[type='number'] {
   overflow-wrap: break-word;
 }
 
+/* ── Standardized Search + Filter Toggle & Expandable Panel ──── */
+.std-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.std-filter-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  background: #0d1619;
+  border: 1px solid rgba(61, 209, 180, 0.42);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.std-filter-btn:hover,
+.std-filter-btn.is-open {
+  border-color: #46dfc2;
+  background: #122429;
+}
+
+.std-filter-btn:active {
+  transform: scale(0.97);
+}
+
+.std-filter-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #3dd1b4;
+}
+
+.std-filter-panel {
+  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.std-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.std-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #10181c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #dbe5e8;
+  font-family: var(--font-family);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.std-clear-btn:hover:not(:disabled) {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #3dd1b4;
+  background: #131d21;
+}
+
+.std-clear-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 380px) {
+  .std-search-row {
+    gap: 8px;
+  }
+}
+
 

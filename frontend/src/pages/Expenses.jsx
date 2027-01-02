@@ -4,13 +4,14 @@ import { getExpenses, getExpenseSummary } from '../api/expenses';
 import {
   Search,
   Plus,
-  Filter,
+  FilterX,
   Calendar,
   Tag,
   ChevronDown,
   User,
   Hash,
 } from 'lucide-react';
+import FilterToggleButton from '../components/FilterToggleButton';
 import './Expenses.css';
 
 export const EXPENSE_CATEGORIES = [
@@ -323,7 +324,7 @@ export default function Expenses() {
         </div>
       </section>
 
-      <div className="exp-search-row">
+      <div className="std-search-row">
         <div className="exp-search-wrap">
           <span className="exp-search-icon" aria-hidden="true">
             <Search size={16} />
@@ -338,21 +339,18 @@ export default function Expenses() {
           />
         </div>
 
-        <button
-          type="button"
+        <FilterToggleButton
           id="expense-filter-toggle"
-          className={`exp-filter-btn${showFilters ? ' is-open' : ''}`}
-          aria-label="Filter expenses"
-          aria-expanded={showFilters}
+          isOpen={showFilters}
+          hasActiveFilter={hasPanelFilter}
+          ariaLabel="Filter expenses"
+          ariaControls="expense-filter-panel"
           onClick={() => setShowFilters((open) => !open)}
-        >
-          <Filter size={18} strokeWidth={1.9} />
-          {hasPanelFilter && <span className="exp-filter-dot" aria-hidden="true" />}
-        </button>
+        />
       </div>
 
       {showFilters && (
-        <div className="exp-filter-panel" id="expense-filter-panel">
+        <div className="std-filter-panel" id="expense-filter-panel">
           <div className="exp-filter-grid">
             <label className="exp-filter-picker" title="Filter by category">
               <Tag size={15} className="exp-filter-icon" aria-hidden="true" />
@@ -420,13 +418,18 @@ export default function Expenses() {
             </div>
           )}
 
-          {hasPanelFilter && (
-            <div className="exp-filter-reset-row">
-              <button type="button" className="exp-filter-reset" onClick={handleResetFilters}>
-                Reset Filters
-              </button>
-            </div>
-          )}
+          <div className="std-filter-footer">
+            <button
+              type="button"
+              id="expense-clear-filters"
+              className="std-clear-btn"
+              onClick={handleResetFilters}
+              disabled={!hasPanelFilter}
+            >
+              <FilterX size={14} />
+              <span>Clear Filters</span>
+            </button>
+          </div>
         </div>
       )}
 

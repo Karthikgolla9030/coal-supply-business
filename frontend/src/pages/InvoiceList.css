@@ -125,93 +125,32 @@
   background: #121b20;
 }
 
-.invlist-filter-btn {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  border-radius: 10px;
-  background: #0d1619;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #dce8eb;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.invlist-filter-btn:hover,
-.invlist-filter-btn.is-open {
-  border-color: rgba(61, 209, 180, 0.55);
-  color: #3dd1b4;
-  background: #122126;
-}
-
-.invlist-filter-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #3dd1b4;
-}
-
-/* ── Three Evenly Spaced Dropdown Filters ────────────────────── */
-.invlist-filters-scroll {
-  width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: 14px;
-}
-
-.invlist-filters-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.invlist-filters-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: max-content;
-  width: 100%;
-}
-
 .invlist-filter-picker {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 38px;
-  flex: 1 0 auto;
-  min-width: max-content;
-  padding: 0 10px;
+  gap: 8px;
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 11px;
   border-radius: 10px;
-  background: #10171b;
+  background: #0b1114;
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #e4ecee;
   cursor: pointer;
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-@media (min-width: 560px) {
-  .invlist-filters-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-width: 0;
-  }
-
-  .invlist-filter-picker {
-    min-width: 0;
-  }
+.invlist-filter-picker--preset {
+  flex: 1 1 150px;
+  max-width: 220px;
+  height: 34px;
 }
 
 .invlist-filter-picker:hover,
 .invlist-filter-picker:focus-within {
-  background: #131d21;
+  background: #10191d;
   border-color: rgba(61, 209, 180, 0.45);
 }
 
@@ -223,7 +162,7 @@
 .invlist-filter-label {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: #e8eff1;
   white-space: nowrap;
@@ -249,18 +188,8 @@
   font-size: 16px !important;
 }
 
-/* ── Expandable Filter Panel (Explicit Date Range & Clear) ───── */
-.invlist-filter-panel {
-  background: linear-gradient(180deg, #121b1f 0%, #0d1417 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 13px;
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
+/* ── Expandable Filter Panel Grid & Date Inputs ──────────────── */
+.invlist-panel-grid,
 .invlist-panel-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -297,33 +226,9 @@
 .invlist-panel-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-}
-
-.invlist-clear-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #10181c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #dbe5e8;
-  font-family: var(--font-family);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.invlist-clear-btn:hover:not(:disabled) {
-  border-color: rgba(61, 209, 180, 0.45);
-  color: #3dd1b4;
-}
-
-.invlist-clear-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* ── Spacious Invoice Cards ──────────────────────────────────── */
@@ -686,10 +591,6 @@
     gap: 5px;
   }
 
-  .invlist-search-row {
-    gap: 8px;
-  }
-
   .invlist-search-input {
     font-size: 13.5px !important;
     padding-left: 38px;
@@ -719,8 +620,13 @@
 }
 
 @media (max-width: 359px) {
+  .invlist-panel-grid,
   .invlist-panel-dates {
     grid-template-columns: 1fr;
+  }
+
+  .invlist-filter-picker--preset {
+    max-width: none;
   }
 
   .invlist-pagination {
