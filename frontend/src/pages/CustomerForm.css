@@ -75,13 +75,13 @@
 .cform-fields {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 18px;
 }
 
 .cform-field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -205,30 +205,50 @@
 
 /* ── GST Radio Options ───────────────────────────────────────── */
 .cform-radio-group {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px 0;
 }
 
 .cform-radio-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #0b1114;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 13.5px;
   font-weight: 500;
-  color: #e4ecee;
+  color: #cdd8dc;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cform-radio-label:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.cform-radio-label.is-selected,
+.cform-radio-label:has(.cform-radio-input:checked) {
+  background: rgba(61, 209, 180, 0.1);
+  border-color: rgba(61, 209, 180, 0.55);
+  color: #f3f7f7;
+  font-weight: 600;
 }
 
 .cform-radio-input {
   appearance: none;
   -webkit-appearance: none;
-  width: 20px !important;
-  height: 20px !important;
-  min-height: 20px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
   margin: 0;
   border-radius: 9999px !important;
   border: 1.75px solid #6b7b83;
@@ -236,18 +256,18 @@
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .cform-radio-input:checked {
   border-color: #3dd1b4;
-  background: rgba(61, 209, 180, 0.12);
+  background: rgba(61, 209, 180, 0.14);
 }
 
 .cform-radio-input:checked::after {
   content: "";
   position: absolute;
-  inset: 4px;
+  inset: 3.5px;
   border-radius: 9999px;
   background: #3dd1b4;
 }
@@ -393,7 +413,14 @@
   }
 
   .cform-radio-group {
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cform-radio-label {
+    padding: 0 8px;
+    gap: 7px;
+    font-size: 12.25px;
   }
 
   .cform-actions {

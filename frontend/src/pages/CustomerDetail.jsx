@@ -1048,7 +1048,7 @@ function CustomerForm() {
                 GST Registration<span className="required"> *</span>
               </span>
               <div className="cform-radio-group" role="radiogroup" aria-label="GST Registration">
-                <label className="cform-radio-label">
+                <label className={`cform-radio-label${form.gst_registered === true ? ' is-selected' : ''}`}>
                   <input
                     type="radio"
                     name="gst_registered"
@@ -1059,7 +1059,7 @@ function CustomerForm() {
                   />
                   <span>GST Registered</span>
                 </label>
-                <label className="cform-radio-label">
+                <label className={`cform-radio-label${form.gst_registered === false ? ' is-selected' : ''}`}>
                   <input
                     type="radio"
                     name="gst_registered"
@@ -1597,7 +1597,7 @@ function CustomerDetail({ id }) {
                   GST Registration <span className="required">*</span>
                 </span>
                 <div className="cform-radio-group" role="radiogroup" aria-label="GST Registration">
-                  <label className="cform-radio-label">
+                  <label className={`cform-radio-label${form.gst_registered === true ? ' is-selected' : ''}`}>
                     <input
                       type="radio"
                       name="gst_registered"
@@ -1608,7 +1608,7 @@ function CustomerDetail({ id }) {
                     />
                     <span>GST Registered</span>
                   </label>
-                  <label className="cform-radio-label">
+                  <label className={`cform-radio-label${form.gst_registered === false ? ' is-selected' : ''}`}>
                     <input
                       type="radio"
                       name="gst_registered"
