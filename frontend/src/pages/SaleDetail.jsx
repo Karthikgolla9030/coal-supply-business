@@ -35,7 +35,6 @@ const createEmptySale = () => ({
   sale_date: toLocalIsoDate(),
   customer: '',
   sale_order_no: '',
-  serial_no: '',
   truck_no: '',
   payment_type: '',
   quantity_tons: '',
@@ -44,6 +43,19 @@ const createEmptySale = () => ({
   tcs_rate: '',
   notes: '',
 });
+
+const mapSaleToForm = (data) => {
+  const mapped = {
+    ...data,
+    quantity_tons: data.quantity_tons || '',
+    rate_per_ton: data.rate_per_ton || '',
+    gst_rate: data.gst_rate || '',
+    tcs_rate: data.tcs_rate || '',
+    payment_type: data.payment_type || '',
+  };
+  delete mapped.serial_no;
+  return mapped;
+};
 
 const formatCurrency = (amount) =>
   new Intl.NumberFormat('en-IN', {
@@ -281,14 +293,7 @@ export default function SaleDetailPage() {
       .then((res) => {
         if (cancelled) return;
         setSale(res.data);
-        setForm({
-          ...res.data,
-          quantity_tons: res.data.quantity_tons || '',
-          rate_per_ton: res.data.rate_per_ton || '',
-          gst_rate: res.data.gst_rate || '',
-          tcs_rate: res.data.tcs_rate || '',
-          payment_type: res.data.payment_type || '',
-        });
+        setForm(mapSaleToForm(res.data));
       })
       .catch(() => {
         if (!cancelled) {
@@ -340,14 +345,7 @@ export default function SaleDetailPage() {
       navigate('/sales');
     } else {
       if (sale) {
-        setForm({
-          ...sale,
-          quantity_tons: sale.quantity_tons || '',
-          rate_per_ton: sale.rate_per_ton || '',
-          gst_rate: sale.gst_rate || '',
-          tcs_rate: sale.tcs_rate || '',
-          payment_type: sale.payment_type || '',
-        });
+        setForm(mapSaleToForm(sale));
       }
       setEditing(false);
       setErrors({});
@@ -361,7 +359,6 @@ export default function SaleDetailPage() {
       return Boolean(
         form.customer ||
           form.sale_order_no ||
-          form.serial_no ||
           form.truck_no ||
           form.payment_type ||
           form.quantity_tons !== '' ||
@@ -376,7 +373,6 @@ export default function SaleDetailPage() {
       String(form.sale_date || '') !== String(sale.sale_date || '') ||
       String(form.customer || '') !== String(sale.customer || '') ||
       String(form.sale_order_no || '') !== String(sale.sale_order_no || '') ||
-      String(form.serial_no || '') !== String(sale.serial_no || '') ||
       String(form.truck_no || '') !== String(sale.truck_no || '') ||
       String(form.payment_type || '') !== String(sale.payment_type || '') ||
       String(form.quantity_tons ?? '') !== String(sale.quantity_tons || '') ||
@@ -414,6 +410,7 @@ export default function SaleDetailPage() {
     setAlert(null);
 
     const payload = { ...form };
+    delete payload.serial_no;
 
     if (!payload.customer) {
       setErrors((prev) => ({ ...prev, customer: 'Customer is required.' }));
@@ -448,6 +445,7 @@ export default function SaleDetailPage() {
       .then((res) => {
         clearDirtyNow();
         setSale(res.data);
+        setForm(mapSaleToForm(res.data));
         setEditing(false);
         if (isNew) {
           navigate(`/sales/${res.data.id}`, { replace: true });
@@ -593,39 +591,21 @@ export default function SaleDetailPage() {
                   {errors.customer && <p className="form-error">{errors.customer}</p>}
                 </div>
 
-                <div className="sform-row-2">
-                  <SaleIconField
-                    label="Sale Order No."
+                <SaleIconField
+                  label="Sale Order No."
+                  id="sale_order_no"
+                  error={errors.sale_order_no}
+                >
+                  <input
+                    type="text"
                     id="sale_order_no"
-                    error={errors.sale_order_no}
-                  >
-                    <input
-                      type="text"
-                      id="sale_order_no"
-                      name="sale_order_no"
-                      value={form.sale_order_no}
-                      onChange={handleChange}
-                      placeholder="e.g. SO-1025"
-                      className={`sform-input${errors.sale_order_no ? ' error' : ''}`}
-                    />
-                  </SaleIconField>
-
-                  <SaleIconField
-                    label="Serial No."
-                    id="serial_no"
-                    error={errors.serial_no}
-                  >
-                    <input
-                      type="text"
-                      id="serial_no"
-                      name="serial_no"
-                      value={form.serial_no}
-                      onChange={handleChange}
-                      placeholder="e.g. SN-001"
-                      className={`sform-input${errors.serial_no ? ' error' : ''}`}
-                    />
-                  </SaleIconField>
-                </div>
+                    name="sale_order_no"
+                    value={form.sale_order_no}
+                    onChange={handleChange}
+                    placeholder="e.g. SO-1025"
+                    className={`sform-input${errors.sale_order_no ? ' error' : ''}`}
+                  />
+                </SaleIconField>
 
                 <div className="sform-field">
                   <label className="sform-label" htmlFor="payment_type">
@@ -882,10 +862,12 @@ export default function SaleDetailPage() {
                   <span className="sform-detail-label">Sale Order No.</span>
                   <span className="sform-detail-value">{sale.sale_order_no || '—'}</span>
                 </div>
-                <div className="sform-detail-row">
-                  <span className="sform-detail-label">Serial No.</span>
-                  <span className="sform-detail-value">{sale.serial_no || '—'}</span>
-                </div>
+                {sale.serial_no && (
+                  <div className="sform-detail-row">
+                    <span className="sform-detail-label">Serial No.</span>
+                    <span className="sform-detail-value">{sale.serial_no}</span>
+                  </div>
+                )}
                 <div className="sform-detail-row">
                   <span className="sform-detail-label">Payment Type</span>
                   <span className="sform-detail-value">{sale.payment_type || 'N/A'}</span>

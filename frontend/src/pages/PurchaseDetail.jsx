@@ -29,13 +29,23 @@ const createEmptyPurchase = () => ({
   purchase_date: toLocalIsoDate(),
   supplier: '',
   purchase_order_no: '',
-  serial_no: '',
   truck_no: '',
   quantity_tons: '',
   rate_per_ton: '',
   gst_rate: '',
   notes: '',
 });
+
+const mapPurchaseToForm = (data) => {
+  const mapped = {
+    ...data,
+    quantity_tons: data.quantity_tons || '',
+    rate_per_ton: data.rate_per_ton || '',
+    gst_rate: data.gst_rate || '',
+  };
+  delete mapped.serial_no;
+  return mapped;
+};
 
 const formatCurrency = (amount) =>
   new Intl.NumberFormat('en-IN', {
@@ -153,12 +163,7 @@ export default function PurchaseDetailPage() {
       .then((res) => {
         if (cancelled) return;
         setPurchase(res.data);
-        const mapped = {
-          ...res.data,
-          quantity_tons: res.data.quantity_tons || '',
-          rate_per_ton: res.data.rate_per_ton || '',
-          gst_rate: res.data.gst_rate || '',
-        };
+        const mapped = mapPurchaseToForm(res.data);
         setForm(mapped);
         setInitialForm(mapped);
       })
@@ -237,6 +242,7 @@ export default function PurchaseDetailPage() {
     setAlert(null);
 
     const payload = { ...form };
+    delete payload.serial_no;
 
     if (!payload.supplier && primarySupplier?.id) {
       payload.supplier = primarySupplier.id;
@@ -283,12 +289,7 @@ export default function PurchaseDetailPage() {
     request
       .then((res) => {
         setPurchase(res.data);
-        const mapped = {
-          ...res.data,
-          quantity_tons: res.data.quantity_tons || '',
-          rate_per_ton: res.data.rate_per_ton || '',
-          gst_rate: res.data.gst_rate || '',
-        };
+        const mapped = mapPurchaseToForm(res.data);
         setForm(mapped);
         setInitialForm(mapped);
         setEditing(false);
@@ -409,39 +410,21 @@ export default function PurchaseDetailPage() {
                   {errors.supplier && <p className="form-error">{errors.supplier}</p>}
                 </div>
 
-                <div className="pform-row-2">
-                  <PurchaseIconField
-                    label="Purchase Order No."
+                <PurchaseIconField
+                  label="Purchase Order No."
+                  id="purchase_order_no"
+                  error={errors.purchase_order_no}
+                >
+                  <input
+                    type="text"
                     id="purchase_order_no"
-                    error={errors.purchase_order_no}
-                  >
-                    <input
-                      type="text"
-                      id="purchase_order_no"
-                      name="purchase_order_no"
-                      value={form.purchase_order_no}
-                      onChange={handleChange}
-                      placeholder="e.g. PO-1025"
-                      className={`pform-input${errors.purchase_order_no ? ' error' : ''}`}
-                    />
-                  </PurchaseIconField>
-
-                  <PurchaseIconField
-                    label="Serial No."
-                    id="serial_no"
-                    error={errors.serial_no}
-                  >
-                    <input
-                      type="text"
-                      id="serial_no"
-                      name="serial_no"
-                      value={form.serial_no}
-                      onChange={handleChange}
-                      placeholder="e.g. SN-001"
-                      className={`pform-input${errors.serial_no ? ' error' : ''}`}
-                    />
-                  </PurchaseIconField>
-                </div>
+                    name="purchase_order_no"
+                    value={form.purchase_order_no}
+                    onChange={handleChange}
+                    placeholder="e.g. PO-1025"
+                    className={`pform-input${errors.purchase_order_no ? ' error' : ''}`}
+                  />
+                </PurchaseIconField>
               </div>
 
               {/* B. Delivery Details */}
@@ -640,10 +623,12 @@ export default function PurchaseDetailPage() {
                   <span className="pform-detail-label">Purchase Order No.</span>
                   <span className="pform-detail-value">{purchase.purchase_order_no || '—'}</span>
                 </div>
-                <div className="pform-detail-row">
-                  <span className="pform-detail-label">Serial No.</span>
-                  <span className="pform-detail-value">{purchase.serial_no || '—'}</span>
-                </div>
+                {purchase.serial_no && (
+                  <div className="pform-detail-row">
+                    <span className="pform-detail-label">Serial No.</span>
+                    <span className="pform-detail-value">{purchase.serial_no}</span>
+                  </div>
+                )}
               </div>
             </div>
 
