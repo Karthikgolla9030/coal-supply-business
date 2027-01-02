@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { X, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { getCustomers } from '../../api/customers';
 import { ledgerApi } from '../../api/ledger';
-import { getSales } from '../../api/sales';
 import CustomerSelector from '../invoice/CustomerSelector';
 
 export default function AddEntryModal({ isOpen, onClose, onSuccess }) {
@@ -508,7 +506,7 @@ export default function AddEntryModal({ isOpen, onClose, onSuccess }) {
           </form>
         </div>
 
-        <div className="modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+        <div className="modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-secondary" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </button>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Wallet, FileText, AlertTriangle, Shield, Clock, Image as ImageIcon, ExternalLink, Download } from 'lucide-react';
+import { X, Wallet, FileText, AlertTriangle, Shield, Clock, Image as ImageIcon, ExternalLink, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ledgerApi } from '../../api/ledger';
 
@@ -66,12 +66,12 @@ export default function EntryDetailsModal({ isOpen, onClose, ledgerEntry, onReco
   const paidAmount = parseFloat(ledgerEntry.paid_amount || ledgerEntry.amount - ledgerEntry.remaining_amount || 0); // fallback
   const remainingAmount = parseFloat(ledgerEntry.remaining_amount || originalAmount - paidAmount);
 
-  // Status mapping to colors
+  // Status mapping to cohesive dark-theme badge colors
   const statusColors = {
-    PENDING: { bg: '#fee2e2', text: '#b91c1c' },
-    PARTIALLY_PAID: { bg: '#fef3c7', text: '#b45309' },
-    PAID: { bg: '#dcfce3', text: '#166534' },
-    VOIDED: { bg: '#e2e8f0', text: '#475569' }
+    PENDING: { bg: 'rgba(239, 68, 68, 0.14)', text: '#f87171', border: '1px solid rgba(239, 68, 68, 0.28)' },
+    PARTIALLY_PAID: { bg: 'rgba(215, 163, 72, 0.15)', text: '#e5b357', border: '1px solid rgba(215, 163, 72, 0.32)' },
+    PAID: { bg: 'rgba(61, 209, 180, 0.14)', text: '#3dd1b4', border: '1px solid rgba(61, 209, 180, 0.28)' },
+    VOIDED: { bg: 'rgba(148, 163, 184, 0.12)', text: '#94a3b8', border: '1px solid rgba(148, 163, 184, 0.25)' }
   };
   
   const statusDisplay = {
@@ -92,7 +92,7 @@ export default function EntryDetailsModal({ isOpen, onClose, ledgerEntry, onReco
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2 className="modal-title" style={{ marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', wordBreak: 'break-word', fontSize: '1.25rem' }}>
                 {ledgerEntry.party_name || ledgerEntry.customer_name || "Unknown Party"}
-                {isVoided && <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', backgroundColor: '#e2e8f0', color: '#475569', borderRadius: '4px', fontWeight: 'bold' }}>VOIDED</span>}
+                {isVoided && <span style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem', backgroundColor: 'rgba(148, 163, 184, 0.14)', color: '#94a3b8', border: '1px solid rgba(148, 163, 184, 0.25)', borderRadius: '9999px', fontWeight: 600 }}>VOIDED</span>}
               </h2>
               {ledgerEntry.customer_phone && (
                 <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>
@@ -319,7 +319,7 @@ export default function EntryDetailsModal({ isOpen, onClose, ledgerEntry, onReco
                                   <td style={{ padding: '1rem', color: 'var(--color-text)', whiteSpace: 'nowrap' }}>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                       <span>{dateStr}</span>
-                                      {isPaymentVoided && <span style={{ fontSize: '0.65rem', padding: '0.1rem 0.3rem', backgroundColor: '#e2e8f0', color: '#475569', borderRadius: '4px', fontWeight: 'bold', display: 'inline-block', width: 'fit-content' }}>VOIDED</span>}
+                                      {isPaymentVoided && <span style={{ fontSize: '0.65rem', padding: '0.1rem 0.45rem', backgroundColor: 'rgba(148, 163, 184, 0.14)', color: '#94a3b8', border: '1px solid rgba(148, 163, 184, 0.25)', borderRadius: '9999px', fontWeight: 600, display: 'inline-block', width: 'fit-content' }}>VOIDED</span>}
                                     </div>
                                   </td>
                                   <td style={{ padding: '1rem', fontWeight: '600', color: isPaymentVoided ? 'var(--color-text-muted)' : 'var(--color-text)', textDecoration: isPaymentVoided ? 'line-through' : 'none' }}>
