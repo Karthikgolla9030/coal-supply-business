@@ -1,246 +1,29 @@
-/* ── COAL INVOICE Profit & Loss Page ─────────────────────────── */
+/* ── COAL INVOICE Profit & Loss Breakdown Cards ─────────────── */
 
-.pl-page {
-  max-width: 1020px;
-  margin: 0 auto;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  padding-top: 20px;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
-}
-
-/* ── Top Heading (No Subtitle) ───────────────────────────────── */
-.pl-header-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.pl-heading-icon-box {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  border-radius: 10px;
-  background: rgba(61, 209, 180, 0.09);
-  border: 1px solid rgba(61, 209, 180, 0.28);
-  color: #3dd1b4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.pl-title {
-  margin: 0;
-  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f3f6f7;
-  letter-spacing: -0.01em;
-}
-
-/* ── Controls Row (Period Selector + Download PDF) ────────────── */
-.pl-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.pl-period-picker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 44px;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 240px;
-  padding: 0 13px;
-  border-radius: 12px;
-  background: #10171b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f1f5f6;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.pl-period-picker:hover,
-.pl-period-picker:focus-within {
-  background: #131d21;
-  border-color: rgba(61, 209, 180, 0.45);
-}
-
-.pl-period-icon {
-  color: #3dd1b4;
-  flex-shrink: 0;
-}
-
-.pl-period-label {
-  flex: 1;
-  min-width: 0;
-  font-size: 13.75px;
-  font-weight: 500;
-  color: #eef3f5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pl-period-chevron {
-  color: #9aa5ae;
-  flex-shrink: 0;
-}
-
-.pl-period-select {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  opacity: 0 !important;
-  cursor: pointer;
-  margin: 0 !important;
-  padding: 0 !important;
-  font-size: 16px !important;
-}
-
-.pl-download-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
-  background: rgba(13, 30, 31, 0.85);
-  border: 1px solid rgba(61, 209, 180, 0.55);
-  color: #3dd1b4;
-  font-family: var(--font-family);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.pl-download-btn:hover:not(:disabled) {
-  background: rgba(61, 209, 180, 0.14);
-  border-color: #4be3c4;
-  color: #6df0d5;
-}
-
-.pl-download-btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-.pl-download-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* ── Custom Date Range Bar ───────────────────────────────────── */
-.pl-custom-dates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.pl-date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.pl-date-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #93a3ab;
-}
-
-.pl-date-input {
-  width: 100%;
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 11px !important;
-  border-radius: 10px !important;
-  background: #10171b !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #f1f5f6 !important;
-  font-family: var(--font-family);
-  font-size: 13.5px !important;
-  color-scheme: dark;
-}
-
-/* ── Alerts & Loading ────────────────────────────────────────── */
-.pl-alert {
-  margin-bottom: 16px;
-}
-
-.pl-loading {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 220px;
-  padding: 40px 16px;
-  color: #8f9ea5;
-  font-size: 14px;
-  gap: 12px;
-}
-
-/* ── Minimal Empty State (Directly on Page Background) ───────── */
-.pl-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: clamp(220px, 46dvh, 460px);
-  padding: 32px 16px;
-  gap: 16px;
-}
-
-.pl-empty-icon {
-  color: #20d3ac;
-  flex-shrink: 0;
-}
-
-.pl-empty-title {
-  margin: 0;
-  font-size: clamp(1.0625rem, 4.4vw, 1.25rem);
-  font-weight: 600;
-  line-height: 1.3;
-  color: #f1f5f6;
-  letter-spacing: -0.01em;
-}
-
-/* ── Populated P&L Content (Preserved Calculations & Sections) ─ */
 .pl-content {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
-.pl-summary-grid {
+.pl-details-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.pl-details-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 .pl-card {
-  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  background: linear-gradient(155deg, #0e1c20 0%, #0b1417 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 16px;
   min-width: 0;
 }
@@ -258,7 +41,7 @@
 }
 
 .pl-card-label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #9aa8af;
@@ -269,21 +52,8 @@
   color: #3dd1b4;
 }
 
-.pl-card-label--amber {
-  color: #d7a348;
-}
-
 .pl-card-label--danger {
   color: #f87171;
-}
-
-.pl-metric-value {
-  font-size: clamp(1.125rem, 4.6vw, 1.55rem);
-  font-weight: 700;
-  line-height: 1.15;
-  color: #f5f7f8;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
 .pl-metric-value--profit {
@@ -294,38 +64,11 @@
   color: #f87171;
 }
 
-.pl-metric-value--warn {
-  font-size: 1.05rem;
-  color: #d7a348;
-}
-
 .pl-metric-sub {
-  margin-top: 6px;
-  font-size: 12.5px;
+  margin-top: 4px;
+  font-size: 13px;
   color: #7d8d95;
-  line-height: 1.35;
-}
-
-.pl-metric-sub--profit {
-  color: rgba(61, 209, 180, 0.85);
-}
-
-.pl-metric-sub--loss {
-  color: rgba(248, 113, 113, 0.88);
-}
-
-.pl-details-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  align-items: start;
-}
-
-.pl-details-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  line-height: 1.4;
 }
 
 .pl-flow-list {
@@ -339,7 +82,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: 14px;
+  font-size: 13.75px;
   color: #9fb0b7;
 }
 
@@ -362,16 +105,16 @@
 .pl-flow-row--net {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
 .pl-margin-pill {
-  margin-top: 6px;
+  margin-top: 4px;
   padding: 11px 13px;
   border-radius: 10px;
-  background: #0b1114;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #0a1114;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -386,7 +129,7 @@
 }
 
 .pl-margin-value {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #3dd1b4;
 }
@@ -395,7 +138,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 14px;
+  font-size: 13.75px;
   line-height: 1.5;
   color: #9fb0b7;
 }
@@ -441,59 +184,8 @@
   line-height: 1.45;
 }
 
-/* ── Responsive Breakpoints (320px to Desktop) ───────────────── */
 @media (min-width: 768px) {
   .pl-details-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 960px) {
-  .pl-summary-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 479px) {
-  .pl-summary-grid {
-    gap: 10px;
-  }
-
-  .pl-card {
-    padding: 14px;
-  }
-
-  .pl-card--accordion {
-    padding: 0;
-  }
-
-  .pl-period-picker {
-    max-width: none;
-  }
-
-  .pl-download-btn {
-    padding: 0 13px;
-    font-size: 13px;
-  }
-
-  .pl-custom-dates {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 359px) {
-  .pl-controls-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pl-period-picker,
-  .pl-download-btn {
-    width: 100%;
-    max-width: none;
-  }
-
-  .pl-summary-grid {
-    grid-template-columns: 1fr;
   }
 }
