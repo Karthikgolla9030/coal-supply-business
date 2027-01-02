@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  BarChart2,
   Box,
   Receipt,
   ShoppingCart,
@@ -130,13 +129,6 @@ export default function Reports() {
 
   return (
     <div className="page-content rep-page">
-      <div className="rep-header-row">
-        <div className="rep-heading-icon-box" aria-hidden="true">
-          <BarChart2 size={19} strokeWidth={2} />
-        </div>
-        <h1 className="rep-title">Reports</h1>
-      </div>
-
       <section className="rep-grid" aria-label="Available reports">
         {REPORT_ITEMS.map((report) => (
           <ReportCard

@@ -136,13 +136,7 @@ export default function SuppliersPage() {
   return (
     <div className="page-content cust-page">
       <div className="cust-header-row">
-        <div className="cust-heading-group">
-          <Truck size={22} className="cust-heading-icon" aria-hidden="true" />
-          <div className="cust-heading-text">
-            <h1 className="cust-title">Suppliers</h1>
-            <p className="cust-subtitle">{subtitleCount}</p>
-          </div>
-        </div>
+        <p className="cust-subtitle">{subtitleCount}</p>
 
         <button
           type="button"

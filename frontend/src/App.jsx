@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  Outlet,
+  RouterProvider,
+  useLocation,
+} from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { NavigationProvider } from './context/NavigationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Sidebar from './components/Sidebar';
 import MobileHeader from './components/layout/MobileHeader';
+import SectionNavigationHeader from './components/layout/SectionNavigationHeader';
 import Dashboard from './pages/Dashboard';
 import BusinessProfile from './pages/BusinessProfile';
 import Customers from './pages/Customers';
@@ -29,14 +36,26 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Ledger from './pages/Ledger';
 
-// Layout wrapper for protected pages that need the sidebar & mobile header
+// Root provider shell inside data router so AuthProvider and NavigationProvider have router & useBlocker access
+function RootShell() {
+  return (
+    <AuthProvider>
+      <NavigationProvider>
+        <Outlet />
+      </NavigationProvider>
+    </AuthProvider>
+  );
+}
+
+// Layout wrapper for protected pages
 function AppLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  const isHome = location.pathname === '/';
 
   // Close mobile drawer on route navigation
   useEffect(() => {
-    setMenuOpen(false);
+    Promise.resolve().then(() => setMenuOpen(false));
   }, [location.pathname]);
 
   // Lock body scroll when drawer is open
@@ -55,17 +74,62 @@ function AppLayout({ children }) {
     <div className="app-layout">
       <Sidebar isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="app-main">
-        <MobileHeader onToggleMenu={() => setMenuOpen((prev) => !prev)} />
+        {isHome ? (
+          <MobileHeader onToggleMenu={() => setMenuOpen((prev) => !prev)} />
+        ) : (
+          <SectionNavigationHeader />
+        )}
         {children}
       </div>
     </div>
   );
 }
 
+const wrapProtected = (element) => (
+  <ProtectedRoute>
+    <AppLayout>{element}</AppLayout>
+  </ProtectedRoute>
+);
+
+const router = createBrowserRouter([
+  {
+    element: <RootShell />,
+    children: [
+      // Public Routes
+      { path: '/login', element: <Login /> },
+      { path: '/register', element: <Register /> },
+      { path: '/forgot-password', element: <ForgotPassword /> },
+      { path: '/reset-password/:uid/:token', element: <ResetPassword /> },
+
+      // Protected Routes
+      { path: '/', element: wrapProtected(<Dashboard />) },
+      { path: '/business-profile', element: wrapProtected(<BusinessProfile />) },
+      { path: '/customers', element: wrapProtected(<Customers />) },
+      { path: '/customers/:id', element: wrapProtected(<CustomerDetail />) },
+      { path: '/suppliers', element: wrapProtected(<Suppliers />) },
+      { path: '/suppliers/:id', element: wrapProtected(<SupplierDetail />) },
+      { path: '/purchases', element: wrapProtected(<Purchases />) },
+      { path: '/purchases/:id', element: wrapProtected(<PurchaseDetail />) },
+      { path: '/sales', element: wrapProtected(<Sales />) },
+      { path: '/sales/:id', element: wrapProtected(<SaleDetail />) },
+      { path: '/stock', element: wrapProtected(<Stock />) },
+      { path: '/expenses', element: wrapProtected(<Expenses />) },
+      { path: '/expenses/:id', element: wrapProtected(<ExpenseDetail />) },
+      { path: '/profit-loss', element: wrapProtected(<ProfitLoss />) },
+      { path: '/reports', element: wrapProtected(<Reports />) },
+      { path: '/reports/:type', element: wrapProtected(<ReportDetail />) },
+      { path: '/invoices', element: wrapProtected(<InvoiceList />) },
+      { path: '/invoices/new', element: wrapProtected(<InvoiceNew />) },
+      { path: '/invoices/:id', element: wrapProtected(<InvoiceDetail />) },
+      { path: '/ledger', element: wrapProtected(<Ledger />) },
+    ],
+  },
+]);
+
 export default function App() {
   useEffect(() => {
-    const handleWheel = (e) => {
-      if (document.activeElement.type === 'number') {
+    const handleWheel = () => {
+      if (document.activeElement?.type === 'number') {
         document.activeElement.blur();
       }
     };
@@ -73,39 +137,5 @@ export default function App() {
     return () => window.removeEventListener('wheel', handleWheel);
   }, []);
 
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password/:uid/:token" element={<ResetPassword />} />
-
-          {/* Protected Routes */}
-          <Route path="/" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
-          <Route path="/business-profile" element={<ProtectedRoute><AppLayout><BusinessProfile /></AppLayout></ProtectedRoute>} />
-          <Route path="/customers" element={<ProtectedRoute><AppLayout><Customers /></AppLayout></ProtectedRoute>} />
-          <Route path="/customers/:id" element={<ProtectedRoute><AppLayout><CustomerDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/suppliers" element={<ProtectedRoute><AppLayout><Suppliers /></AppLayout></ProtectedRoute>} />
-          <Route path="/suppliers/:id" element={<ProtectedRoute><AppLayout><SupplierDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/purchases" element={<ProtectedRoute><AppLayout><Purchases /></AppLayout></ProtectedRoute>} />
-          <Route path="/purchases/:id" element={<ProtectedRoute><AppLayout><PurchaseDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/sales" element={<ProtectedRoute><AppLayout><Sales /></AppLayout></ProtectedRoute>} />
-          <Route path="/sales/:id" element={<ProtectedRoute><AppLayout><SaleDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/stock" element={<ProtectedRoute><AppLayout><Stock /></AppLayout></ProtectedRoute>} />
-          <Route path="/expenses" element={<ProtectedRoute><AppLayout><Expenses /></AppLayout></ProtectedRoute>} />
-          <Route path="/expenses/:id" element={<ProtectedRoute><AppLayout><ExpenseDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/profit-loss" element={<ProtectedRoute><AppLayout><ProfitLoss /></AppLayout></ProtectedRoute>} />
-          <Route path="/reports" element={<ProtectedRoute><AppLayout><Reports /></AppLayout></ProtectedRoute>} />
-          <Route path="/reports/:type" element={<ProtectedRoute><AppLayout><ReportDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/invoices" element={<ProtectedRoute><AppLayout><InvoiceList /></AppLayout></ProtectedRoute>} />
-          <Route path="/invoices/new" element={<ProtectedRoute><AppLayout><InvoiceNew /></AppLayout></ProtectedRoute>} />
-          <Route path="/invoices/:id" element={<ProtectedRoute><AppLayout><InvoiceDetail /></AppLayout></ProtectedRoute>} />
-          <Route path="/ledger" element={<ProtectedRoute><AppLayout><Ledger /></AppLayout></ProtectedRoute>} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }

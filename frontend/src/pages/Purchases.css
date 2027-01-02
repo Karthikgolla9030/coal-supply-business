@@ -4,38 +4,17 @@
   max-width: 1040px;
   margin: 0 auto;
   width: 100%;
-  padding-top: 20px;
+  padding-top: 14px;
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ── Top Heading Row ─────────────────────────────────────────── */
+/* ── Top Action Row ──────────────────────────────────────────── */
 .purch-header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-  margin-bottom: 18px;
-}
-
-.purch-heading-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.purch-heading-icon {
-  color: #3dd1b4;
-  flex-shrink: 0;
-}
-
-.purch-title {
-  margin: 0;
-  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f3f6f7;
-  letter-spacing: -0.01em;
+  margin-bottom: 14px;
 }
 
 .purch-add-btn {

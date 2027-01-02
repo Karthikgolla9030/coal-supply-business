@@ -281,11 +281,6 @@ export default function PurchasesPage() {
   return (
     <div className="page-content purch-page">
       <div className="purch-header-row">
-        <div className="purch-heading-group">
-          <ShoppingCart size={22} className="purch-heading-icon" aria-hidden="true" />
-          <h1 className="purch-title">Purchases</h1>
-        </div>
-
         <button
           type="button"
           className="purch-add-btn"

@@ -16,7 +16,6 @@ import {
   ChevronDown,
   User,
   Truck,
-  List,
 } from 'lucide-react';
 import './InvoiceList.css';
 
@@ -260,15 +259,8 @@ export default function InvoiceList() {
 
   return (
     <div className="page-content invlist-page">
-      {/* Header Row */}
+      {/* Top Action Row */}
       <div className="invlist-header-row">
-        <div className="invlist-heading-group">
-          <span className="invlist-heading-icon-box" aria-hidden="true">
-            <List size={18} strokeWidth={2.1} />
-          </span>
-          <h1 className="invlist-title">Invoices</h1>
-        </div>
-
         <button
           type="button"
           className="invlist-new-btn"

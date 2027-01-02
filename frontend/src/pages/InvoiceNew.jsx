@@ -1,5 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import InvoiceInfoSection from '../components/invoice/InvoiceInfoSection';
 import TransportSection from '../components/invoice/TransportSection';
 import CustomerSelector from '../components/invoice/CustomerSelector';
@@ -9,7 +8,8 @@ import InvoiceSummary from '../components/invoice/InvoiceSummary';
 import InvoiceSuccess from '../components/invoice/InvoiceSuccess';
 import { createInvoice } from '../api/invoices';
 import { getBusinessProfile } from '../api/businessProfile';
-import { AlertCircle, CheckCircle, ArrowLeft, RotateCcw, Save } from 'lucide-react';
+import { usePageHeaderConfig } from '../context/NavigationContext';
+import { AlertCircle, CheckCircle, RotateCcw, Save } from 'lucide-react';
 import './InvoiceNew.css';
 
 const toLocalIsoDate = (date = new Date()) => {
@@ -51,8 +51,6 @@ function calcTaxable(items) {
 }
 
 export default function InvoiceNew() {
-  const navigate = useNavigate();
-
   const [form, setForm] = useState(freshForm);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
@@ -62,6 +60,37 @@ export default function InvoiceNew() {
   const [topAlert, setTopAlert] = useState(null);
   const [createdInvoice, setCreatedInvoice] = useState(null);
   const [businessProfile, setBusinessProfile] = useState(null);
+
+  const isDirty = useMemo(() => {
+    if (createdInvoice) return false;
+    const hasItemInput =
+      items.length > 1 ||
+      items.some(
+        (item) =>
+          Boolean(item.product_name) ||
+          Boolean(item.hsn_code) ||
+          item.quantity !== '' ||
+          item.rate !== '' ||
+          item.unit !== EMPTY_ITEM.unit
+      );
+    return Boolean(
+      form.invoice_number ||
+        form.transaction_type !== 'CASH' ||
+        form.transport_name ||
+        form.vehicle_number ||
+        form.gst_rate !== '' ||
+        form.tcs_rate !== '' ||
+        form.reverse_charge ||
+        selectedCustomer ||
+        hasItemInput
+    );
+  }, [createdInvoice, form, selectedCustomer, items]);
+
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: createdInvoice ? 'Invoice Created' : 'Create New Invoice',
+    fallback: '/invoices',
+    hasUnsavedChanges: isDirty,
+  });
 
   useEffect(() => {
     getBusinessProfile()
@@ -182,6 +211,7 @@ export default function InvoiceNew() {
 
     try {
       const res = await createInvoice(payload);
+      clearDirtyNow();
       setCreatedInvoice(res.data.invoice);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -227,18 +257,6 @@ export default function InvoiceNew() {
 
   return (
     <div className="page-content invnew-page">
-      <div className="invnew-header">
-        <button
-          type="button"
-          className="invnew-back-btn"
-          aria-label="Back to invoices"
-          onClick={() => navigate('/invoices')}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <h1 className="invnew-title">Create New Invoice</h1>
-      </div>
-
       {topAlert && (
         <div className={`alert alert-${topAlert.type}`} role="alert" style={{ marginBottom: '16px' }}>
           {topAlert.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle size={18} />}

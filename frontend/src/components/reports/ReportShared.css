@@ -11,18 +11,18 @@
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 16px 14px calc(36px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* ── Report Page Header ──────────────────────────────────────── */
-.rpt-head-block {
+  padding: 14px 14px calc(36px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+}
+
+/* ── Report Period Sub-bar ───────────────────────────────────── */
+.rpt-head-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .rpt-back-btn {
@@ -52,15 +52,15 @@
 .rpt-title-row {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   min-width: 0;
 }
 
 .rpt-title-icon-box {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
   background: rgba(61, 209, 180, 0.09);
   border: 1px solid rgba(61, 209, 180, 0.25);
   color: #3dd1b4;
@@ -68,6 +68,17 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.rpt-print-only {
+  display: none;
+}
+
+@media print {
+  .rpt-print-only {
+    display: block;
+    color: #000000;
+  }
 }
 
 .rpt-title-meta {

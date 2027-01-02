@@ -11,17 +11,17 @@
   width: 100%;
   max-width: 840px;
   margin: 0 auto;
-  padding: 20px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 16px calc(36px + env(safe-area-inset-bottom, 0px));
   min-width: 0;
 }
 
-/* ── Top Page Heading ────────────────────────────────────────── */
+/* ── Top Action Bar ──────────────────────────────────────────── */
 .bp-header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .bp-heading-group {

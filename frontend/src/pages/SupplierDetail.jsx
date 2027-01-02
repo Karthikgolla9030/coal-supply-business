@@ -12,7 +12,6 @@ import {
   reactivateSupplier,
 } from '../api/suppliers';
 import {
-  ArrowLeft,
   Save,
   Edit2,
   ShoppingCart,
@@ -25,6 +24,7 @@ import {
   Store,
   ChevronDown,
 } from 'lucide-react';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import './CustomerForm.css';
 
 const EMPTY_FORM = {
@@ -215,6 +215,13 @@ function SupplierForm() {
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState(null);
 
+  const isDirty = JSON.stringify(form) !== JSON.stringify(EMPTY_FORM);
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: 'Add Supplier',
+    fallback: '/suppliers',
+    hasUnsavedChanges: isDirty,
+  });
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({
@@ -239,7 +246,8 @@ function SupplierForm() {
     setLoading(true);
     createSupplier(payload)
       .then((res) => {
-        navigate(`/suppliers/${res.data.id}`);
+        clearDirtyNow();
+        navigate(`/suppliers/${res.data.id}`, { replace: true });
       })
       .catch((err) => {
         const errorData = err.response?.data;
@@ -252,18 +260,6 @@ function SupplierForm() {
 
   return (
     <div className="page-content cform-page">
-      <div className="cform-header">
-        <button
-          type="button"
-          className="cform-back-btn"
-          aria-label="Back to suppliers"
-          onClick={() => navigate('/suppliers')}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <h1 className="cform-title">Add Supplier</h1>
-      </div>
-
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert">
           {alert.message}
@@ -470,7 +466,6 @@ function SupplierForm() {
 
 // ── Supplier Detail & Edit Form ───────────────────────────────
 function SupplierDetail({ id }) {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const [supplier, setSupplier] = useState(null);
@@ -479,6 +474,7 @@ function SupplierDetail({ id }) {
 
   const [editing, setEditing] = useState(location.state?.edit || false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [initialForm, setInitialForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState(null);
@@ -493,7 +489,7 @@ function SupplierDetail({ id }) {
     getSupplier(id)
       .then((res) => {
         setSupplier(res.data);
-        setForm({
+        const mapped = {
           name: res.data.name || '',
           address: res.data.address || '',
           gstin: res.data.gstin || '',
@@ -502,10 +498,12 @@ function SupplierDetail({ id }) {
           pincode: res.data.pincode || '',
           phone: res.data.phone || '',
           notes: res.data.notes || '',
-        });
+        };
+        setForm(mapped);
+        setInitialForm(mapped);
         setError(null);
       })
-      .catch((err) => setError('Failed to load supplier details.'))
+      .catch(() => setError('Failed to load supplier details.'))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -530,6 +528,7 @@ function SupplierDetail({ id }) {
     updateSupplier(id, form)
       .then((res) => {
         setSupplier(res.data);
+        setInitialForm(form);
         setEditing(false);
         setAlert({ type: 'success', message: 'Supplier updated successfully.' });
       })
@@ -556,29 +555,36 @@ function SupplierDetail({ id }) {
       .finally(() => setActionLoading(false));
   };
 
+  const handleExitEdit = useCallback(() => {
+    setForm(initialForm);
+    setEditing(false);
+    setErrors({});
+    setAlert(null);
+  }, [initialForm]);
+
+  const isEditDirty = editing && JSON.stringify(form) !== JSON.stringify(initialForm);
+  usePageHeaderConfig({
+    title: editing ? 'Edit Supplier' : (supplier?.name || 'Supplier Details'),
+    fallback: '/suppliers',
+    hasUnsavedChanges: isEditDirty,
+    onBeforeBack: editing ? handleExitEdit : null,
+  });
+
   if (loading) return <div className="page-content loading-state"><span className="spinner" /> Loading supplier…</div>;
   if (error) return <div className="page-content"><div className="alert alert-error">{error}</div></div>;
   if (!supplier) return null;
 
   return (
-    <div className="page-content" style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <button className="btn btn-secondary btn-sm" onClick={() => navigate('/suppliers')} style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={16} /> Back to Suppliers
-      </button>
-
-      <div className="page-header">
-        <div className="page-header-content">
-          <h1 className="page-title">{supplier.name}</h1>
-          <p className="page-subtitle">Supplier since {new Date(supplier.created_at).toLocaleDateString()}</p>
+    <div className="page-content" style={{ maxWidth: '900px', margin: '0 auto', paddingTop: '14px' }}>
+      {!editing && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
+          <p className="cd-since">Supplier since {new Date(supplier.created_at).toLocaleDateString()}</p>
+          <button className="cd-edit-btn" id="edit-supplier-btn" onClick={() => setEditing(true)}>
+            <Edit2 size={14} />
+            <span>Edit</span>
+          </button>
         </div>
-        {!editing && (
-          <div className="page-header-action">
-            <button className="btn btn-secondary" id="edit-supplier-btn" onClick={() => setEditing(true)}>
-              <Edit2 size={16} /> Edit
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       {alert && <div className={`alert alert-${alert.type}`} style={{ marginBottom: '1.5rem' }}>{alert.message}</div>}
 
@@ -614,7 +620,7 @@ function SupplierDetail({ id }) {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => { setEditing(false); setErrors({}); setAlert(null); }}>
+            <button type="button" className="btn btn-secondary" onClick={handleExitEdit}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving} id="save-edit-supplier-btn">

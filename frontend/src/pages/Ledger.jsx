@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Search,
   Users,
-  Wallet,
   X,
 } from 'lucide-react';
 import { ledgerApi } from '../api/ledger';
@@ -251,15 +250,8 @@ export default function Ledger() {
 
   return (
     <div className="page-content ml-page">
-      {/* Persistent Money & Ledger Header */}
+      {/* Persistent Money & Ledger Add Action */}
       <div className="ml-header-row">
-        <div className="ml-heading-group">
-          <div className="ml-heading-icon-box" aria-hidden="true">
-            <Wallet size={20} strokeWidth={1.9} />
-          </div>
-          <h1 className="ml-title">Money & Ledger</h1>
-        </div>
-
         <button
           type="button"
           id="ml-add-entry-btn"

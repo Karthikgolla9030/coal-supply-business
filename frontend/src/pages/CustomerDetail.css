@@ -4,67 +4,22 @@
   max-width: 1000px;
   margin: 0 auto;
   width: 100%;
-  padding-top: 18px;
+  padding-top: 14px;
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ── Customer Header (Strict: Back + Name + Since + Edit) ─────── */
+/* ── Customer Meta Row (Since Date + Edit) ───────────────────── */
 .cd-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 20px;
-}
-
-.cd-header-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.cd-back-btn {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  border-radius: 10px;
-  background: #10171b;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: #e6eef0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.cd-back-btn:hover {
-  border-color: rgba(61, 209, 180, 0.45);
-  background: #142025;
-}
-
-.cd-title-block {
-  flex: 1;
-  min-width: 0;
-}
-
-.cd-name {
-  margin: 0;
-  font-size: clamp(1.0625rem, 4.3vw, 1.375rem);
-  font-weight: 700;
-  line-height: 1.25;
-  color: #f3f6f7;
-  letter-spacing: -0.01em;
-  overflow-wrap: break-word;
-  word-break: break-word;
+  margin-bottom: 16px;
 }
 
 .cd-since {
-  margin: 4px 0 0;
-  font-size: 12.5px;
+  margin: 0;
+  font-size: 13px;
   font-weight: 400;
   color: #8d9ca3;
   line-height: 1.35;

@@ -113,16 +113,6 @@ const formatDateLabel = (dateStr) => {
   });
 };
 
-function SalesBarsIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="6" y1="19" x2="6" y2="14" />
-      <line x1="12" y1="19" x2="12" y2="9" />
-      <line x1="18" y1="19" x2="18" y2="5" />
-    </svg>
-  );
-}
-
 function SaleCardWave({ id, color }) {
   return (
     <svg className="sales-stat-wave" viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true">
@@ -318,13 +308,6 @@ export default function SalesPage() {
   return (
     <div className="page-content sales-page">
       <div className="sales-header-row">
-        <div className="sales-heading-group">
-          <span className="sales-heading-icon">
-            <SalesBarsIcon />
-          </span>
-          <h1 className="sales-title">Sales</h1>
-        </div>
-
         <button
           type="button"
           className="sales-add-btn"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getExpense, createExpense, updateExpense, archiveExpense } from '../api/expenses';
 import { getCustomers } from '../api/customers';
@@ -10,7 +10,6 @@ import StatusBadge from '../components/StatusBadge';
 import {
   Trash2,
   Save,
-  ArrowLeft,
   ExternalLink,
   Calendar,
   Tag,
@@ -21,6 +20,7 @@ import {
   Hash,
   Link2,
 } from 'lucide-react';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import './ExpenseForm.css';
 
 const toLocalIsoDate = (date = new Date()) => {
@@ -150,6 +150,44 @@ export default function ExpenseDetail() {
     };
   }, [id, isNew]);
 
+  const isDirty = useMemo(() => {
+    if (loading) return false;
+    if (isNew) {
+      return Boolean(
+        category !== 'OTHER' ||
+          description ||
+          amount !== '' ||
+          paidTo ||
+          referenceNo ||
+          notes ||
+          supplierId ||
+          customerId ||
+          purchaseId ||
+          saleId
+      );
+    }
+    if (!expense) return false;
+    return (
+      String(date || '') !== String(expense.expense_date || '') ||
+      String(category || '') !== String(expense.category || '') ||
+      String(description || '') !== String(expense.description || '') ||
+      String(amount ?? '') !== String(expense.amount ?? '') ||
+      String(paidTo || '') !== String(expense.paid_to || '') ||
+      String(referenceNo || '') !== String(expense.reference_no || '') ||
+      String(notes || '') !== String(expense.notes || '') ||
+      String(supplierId || '') !== String(expense.supplier || '') ||
+      String(customerId || '') !== String(expense.customer || '') ||
+      String(purchaseId || '') !== String(expense.purchase || '') ||
+      String(saleId || '') !== String(expense.sale || '')
+    );
+  }, [loading, isNew, expense, date, category, description, amount, paidTo, referenceNo, notes, supplierId, customerId, purchaseId, saleId]);
+
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: isNew ? 'Add Expense' : 'Expense Details',
+    fallback: '/expenses',
+    hasUnsavedChanges: isDirty,
+  });
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!date || !category || !description || !amount) {
@@ -177,7 +215,8 @@ export default function ExpenseDetail() {
     try {
       if (isNew) {
         const res = await createExpense(payload);
-        navigate(`/expenses/${res.data.id}`);
+        clearDirtyNow();
+        navigate(`/expenses/${res.data.id}`, { replace: true });
       } else {
         const res = await updateExpense(id, payload);
         setExpense(res.data);
@@ -197,6 +236,7 @@ export default function ExpenseDetail() {
     setSaving(true);
     try {
       await archiveExpense(id);
+      clearDirtyNow();
       navigate('/expenses');
     } catch {
       setAlert({ type: 'error', message: 'Failed to archive expense.' });
@@ -215,23 +255,11 @@ export default function ExpenseDetail() {
 
   return (
     <div className="page-content eform-page">
-      <div className="eform-header">
-        <div className="eform-header-left">
-          <button
-            type="button"
-            className="eform-back-btn"
-            aria-label="Back to expenses"
-            onClick={() => navigate('/expenses')}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <h1 className="eform-title">{isNew ? 'Add Expense' : 'Expense Details'}</h1>
-        </div>
-
-        {!isNew && expense && (
+      {!isNew && expense && (
+        <div className="eform-header">
           <StatusBadge isActive={expense.is_active} activeText="RECORDED" inactiveText="ARCHIVED" />
-        )}
-      </div>
+        </div>
+      )}
 
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert" style={{ marginBottom: '16px' }}>

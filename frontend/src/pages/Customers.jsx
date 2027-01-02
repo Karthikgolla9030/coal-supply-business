@@ -129,13 +129,7 @@ export default function CustomersPage() {
   return (
     <div className="page-content cust-page">
       <div className="cust-header-row">
-        <div className="cust-heading-group">
-          <Users size={22} className="cust-heading-icon" aria-hidden="true" />
-          <div className="cust-heading-text">
-            <h1 className="cust-title">Customers</h1>
-            <p className="cust-subtitle">{subtitleCount}</p>
-          </div>
-        </div>
+        <p className="cust-subtitle">{subtitleCount}</p>
 
         <button
           type="button"

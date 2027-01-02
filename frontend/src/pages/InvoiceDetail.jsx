@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { getInvoice, downloadInvoicePdf, uploadToGoogleDrive } from '../api/invoices';
 import InvoiceDocument from '../components/invoice/InvoiceDocument';
-import { Download, CloudUpload, ArrowLeft, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
+import { usePageHeaderConfig } from '../context/NavigationContext';
+import { Download, CloudUpload, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 
 export default function InvoiceDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+
+  usePageHeaderConfig({
+    title: invoice?.invoice_number ? `Invoice #${invoice.invoice_number}` : 'Invoice Details',
+    fallback: '/invoices',
+  });
 
   useEffect(() => {
     loadInvoice();
@@ -22,7 +27,7 @@ export default function InvoiceDetail() {
       .then((res) => {
         setInvoice(res.data);
       })
-      .catch((err) => {
+      .catch(() => {
         setError('Invoice not found or could not be loaded.');
       })
       .finally(() => {
@@ -90,9 +95,6 @@ export default function InvoiceDetail() {
         <div className="alert alert-error" style={{ marginBottom: 'var(--space-4)' }}>
           {error}
         </div>
-        <button className="btn btn-secondary" onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-          <ArrowLeft size={16} /> Back
-        </button>
       </div>
     );
   }
@@ -100,14 +102,7 @@ export default function InvoiceDetail() {
   return (
     <div className="page-content">
       {/* Action Bar */}
-      <div className="page-header">
-        <button 
-          className="btn btn-secondary btn-sm" 
-          onClick={() => navigate(-1)}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-        >
-          <ArrowLeft size={16} /> Back
-        </button>
+      <div className="page-header" style={{ justifyContent: 'flex-end' }}>
         <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
           {/* Google Drive Status & Actions */}
           {invoice.google_drive_status === 'UPLOADED' ? (

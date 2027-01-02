@@ -284,13 +284,6 @@ export default function Expenses() {
   return (
     <div className="page-content exp-page">
       <div className="exp-header-row">
-        <div className="exp-heading-group">
-          <span className="exp-heading-icon">
-            <ReceiptRupeeIcon size={24} />
-          </span>
-          <h1 className="exp-title">Expenses</h1>
-        </div>
-
         <button
           type="button"
           className="exp-add-btn"

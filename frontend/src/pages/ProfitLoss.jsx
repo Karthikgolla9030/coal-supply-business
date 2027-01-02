@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   BarChart2,
@@ -31,8 +30,6 @@ import {
 import './ProfitLoss.css';
 
 export default function ProfitLoss() {
-  const navigate = useNavigate();
-
   const [dateRange, setDateRange] = useState('This Month');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -186,7 +183,6 @@ export default function ProfitLoss() {
         title="Profit & Loss"
         periodText={periodSubtitle}
         icon={TrendingUp}
-        onBack={() => navigate('/reports')}
       />
 
       <ReportFilters

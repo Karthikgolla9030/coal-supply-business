@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getSale,
@@ -8,7 +8,6 @@ import {
 } from '../api/sales';
 import { getCustomers, createCustomer } from '../api/customers';
 import {
-  ArrowLeft,
   Save,
   Edit2,
   Plus,
@@ -29,6 +28,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { INDIAN_STATES } from '../utils/states';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import './SaleForm.css';
 
 const toLocalIsoDate = (date = new Date()) => {
@@ -351,7 +351,7 @@ export default function SaleDetailPage() {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     if (isNew) {
       navigate('/sales');
     } else {
@@ -369,7 +369,60 @@ export default function SaleDetailPage() {
       setErrors({});
       setAlert(null);
     }
-  };
+  }, [isNew, navigate, sale]);
+
+  const isDirty = useMemo(() => {
+    if (!editing) return false;
+    if (isNew) {
+      return Boolean(
+        form.customer ||
+          form.sale_order_no ||
+          form.serial_no ||
+          form.truck_no ||
+          form.payment_type ||
+          form.quantity_tons !== '' ||
+          form.rate_per_ton !== '' ||
+          form.gst_rate !== '' ||
+          form.tcs_rate !== '' ||
+          form.notes
+      );
+    }
+    if (!sale) return false;
+    return (
+      String(form.sale_date || '') !== String(sale.sale_date || '') ||
+      String(form.customer || '') !== String(sale.customer || '') ||
+      String(form.sale_order_no || '') !== String(sale.sale_order_no || '') ||
+      String(form.serial_no || '') !== String(sale.serial_no || '') ||
+      String(form.truck_no || '') !== String(sale.truck_no || '') ||
+      String(form.payment_type || '') !== String(sale.payment_type || '') ||
+      String(form.quantity_tons ?? '') !== String(sale.quantity_tons || '') ||
+      String(form.rate_per_ton ?? '') !== String(sale.rate_per_ton || '') ||
+      String(form.gst_rate ?? '') !== String(sale.gst_rate || '') ||
+      String(form.tcs_rate ?? '') !== String(sale.tcs_rate || '') ||
+      String(form.notes || '') !== String(sale.notes || '')
+    );
+  }, [editing, isNew, form, sale]);
+
+  const pageTitle = isNew
+    ? 'Add Sale'
+    : editing
+      ? `Edit Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`
+      : `Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`;
+
+  const handleExitEdit = useCallback(() => {
+    if (editing && !isNew) {
+      handleCancel();
+      return true;
+    }
+    return false;
+  }, [editing, isNew, handleCancel]);
+
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: pageTitle,
+    fallback: '/sales',
+    hasUnsavedChanges: isDirty,
+    onBeforeBack: !isNew && editing ? handleExitEdit : null,
+  });
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -409,6 +462,7 @@ export default function SaleDetailPage() {
 
     request
       .then((res) => {
+        clearDirtyNow();
         setSale(res.data);
         setEditing(false);
         if (isNew) {
@@ -436,7 +490,10 @@ export default function SaleDetailPage() {
   const handleArchive = () => {
     setSaving(true);
     archiveSale(id)
-      .then(() => navigate('/sales'))
+      .then(() => {
+        clearDirtyNow();
+        navigate('/sales');
+      })
       .catch(() => {
         setAlert({ type: 'error', message: 'Failed to archive.' });
         setSaving(false);
@@ -452,39 +509,24 @@ export default function SaleDetailPage() {
     );
   }
 
-  const pageTitle = isNew
-    ? 'Add Sale'
-    : editing
-      ? `Edit Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`
-      : `Sale ${sale?.sale_order_no || `#${sale?.id || id}`}`;
-
   return (
     <div className="page-content sform-page">
-      <div className="sform-header">
-        <div className="sform-header-left">
-          <button
-            type="button"
-            className="sform-back-btn"
-            aria-label="Back to sales"
-            onClick={() => navigate('/sales')}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div className="sform-title-block">
-            <h1 className="sform-title">{pageTitle}</h1>
-            {!isNew && !editing && sale?.sale_date && (
+      {!isNew && !editing && (sale?.sale_date || sale?.is_active) && (
+        <div className="sform-header">
+          <div className="sform-header-left">
+            {sale?.sale_date && (
               <p className="sform-subtitle">Recorded on {formatDateLabel(sale.sale_date)}</p>
             )}
           </div>
-        </div>
 
-        {!isNew && !editing && sale?.is_active && (
-          <button type="button" className="sform-edit-btn" onClick={() => setEditing(true)}>
-            <Edit2 size={14} />
-            <span>Edit</span>
-          </button>
-        )}
-      </div>
+          {sale?.is_active && (
+            <button type="button" className="sform-edit-btn" onClick={() => setEditing(true)}>
+              <Edit2 size={14} />
+              <span>Edit</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert" style={{ marginBottom: '16px' }}>

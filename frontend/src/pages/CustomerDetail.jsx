@@ -16,7 +16,6 @@ import { verifyGSTIN } from '../api/gst';
 import { getInvoices } from '../api/invoices';
 import {
   FileText,
-  ArrowLeft,
   Save,
   Edit2,
   CheckCircle,
@@ -37,6 +36,7 @@ import {
   Hourglass,
   Calendar,
 } from 'lucide-react';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import RecordPaymentModal from '../components/ledger/RecordPaymentModal';
 import EntryDetailsModal from '../components/ledger/EntryDetailsModal';
 import { ledgerApi } from '../api/ledger';
@@ -871,6 +871,13 @@ function CustomerForm() {
   const [verifyingGst, setVerifyingGst] = useState(false);
   const [gstVerifyMsg, setGstVerifyMsg] = useState(null);
 
+  const isDirty = JSON.stringify(form) !== JSON.stringify(EMPTY_FORM);
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: 'Add Customer',
+    fallback: '/customers',
+    hasUnsavedChanges: isDirty,
+  });
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     let val = type === 'checkbox' ? checked : value;
@@ -982,7 +989,8 @@ function CustomerForm() {
     setSaving(true);
     try {
       const res = await createCustomer(payload);
-      navigate(`/customers/${res.data.id}`);
+      clearDirtyNow();
+      navigate(`/customers/${res.data.id}`, { replace: true });
     } catch (err) {
       const data = err.response?.data;
       if (err.response?.status === 400 && data) {
@@ -998,18 +1006,6 @@ function CustomerForm() {
 
   return (
     <div className="page-content cform-page">
-      <div className="cform-header">
-        <button
-          type="button"
-          className="cform-back-btn"
-          aria-label="Back to customers"
-          onClick={() => navigate('/customers')}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <h1 className="cform-title">Add Customer</h1>
-      </div>
-
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert">
           {alert.message}
@@ -1254,6 +1250,7 @@ function CustomerDetail({ id }) {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [initialForm, setInitialForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -1278,7 +1275,7 @@ function CustomerDetail({ id }) {
       .then((res) => {
         if (cancelled) return;
         setCustomer(res.data);
-        setForm({
+        const mapped = {
           name: res.data.name ?? '',
           party_type: res.data.party_type ?? 'CUSTOMER',
           address: res.data.address ?? '',
@@ -1292,7 +1289,9 @@ function CustomerDetail({ id }) {
           state: res.data.state ?? '',
           state_code: res.data.state_code ?? '',
           phone: res.data.phone ?? '',
-        });
+        };
+        setForm(mapped);
+        setInitialForm(mapped);
       })
       .catch(() => {
         if (!cancelled) setAlert({ type: 'error', message: 'Customer not found.' });
@@ -1405,6 +1404,7 @@ function CustomerDetail({ id }) {
     try {
       const res = await updateCustomer(id, payload);
       setCustomer(res.data);
+      setInitialForm(form);
       setEditing(false);
       setAlert({ type: 'success', message: 'Customer updated successfully.' });
     } catch (err) {
@@ -1449,6 +1449,22 @@ function CustomerDetail({ id }) {
     }
   };
 
+  const handleExitEdit = useCallback(() => {
+    setForm(initialForm);
+    setEditing(false);
+    setErrors({});
+    setAlert(null);
+    setGstVerifyMsg(null);
+  }, [initialForm]);
+
+  const isEditDirty = editing && JSON.stringify(form) !== JSON.stringify(initialForm);
+  usePageHeaderConfig({
+    title: editing ? 'Edit Customer' : (customer?.name || 'Customer Details'),
+    fallback: '/customers',
+    hasUnsavedChanges: isEditDirty,
+    onBeforeBack: editing ? handleExitEdit : null,
+  });
+
   if (loading) {
     return (
       <div className="page-content cd-page">
@@ -1469,7 +1485,7 @@ function CustomerDetail({ id }) {
           className="btn btn-secondary"
           onClick={() => navigate('/customers')}
         >
-          <ArrowLeft size={16} /> Back to Customers
+          Go to Customers
         </button>
       </div>
     );
@@ -1513,24 +1529,10 @@ function CustomerDetail({ id }) {
 
   return (
     <div className="page-content cd-page">
-      {/* Common Header across all 4 tabs: ONLY Back + Customer Name + Customer Since + Edit */}
-      <div className="cd-header">
-        <div className="cd-header-left">
-          <button
-            type="button"
-            className="cd-back-btn"
-            aria-label="Back to customers"
-            onClick={() => navigate('/customers')}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div className="cd-title-block">
-            <h1 className="cd-name">{customer.name}</h1>
-            <p className="cd-since">Customer since {formatLongDate(customer.created_at)}</p>
-          </div>
-        </div>
+      {!editing && (
+        <div className="cd-header">
+          <p className="cd-since">Customer since {formatLongDate(customer.created_at)}</p>
 
-        {!editing && (
           <button
             type="button"
             className="cd-edit-btn"
@@ -1543,8 +1545,8 @@ function CustomerDetail({ id }) {
             <Edit2 size={14} aria-hidden="true" />
             <span>Edit</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert">
@@ -1727,12 +1729,7 @@ function CustomerDetail({ id }) {
             <button
               type="button"
               className="cform-btn-cancel"
-              onClick={() => {
-                setEditing(false);
-                setErrors({});
-                setAlert(null);
-                setGstVerifyMsg(null);
-              }}
+              onClick={handleExitEdit}
             >
               Cancel
             </button>

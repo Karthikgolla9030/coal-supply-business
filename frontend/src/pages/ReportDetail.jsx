@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   Box,
   Calculator,
@@ -120,7 +120,6 @@ export default function ReportDetail() {
 }
 
 function ReportDetailView({ type }) {
-  const navigate = useNavigate();
   const reportConfig = REPORT_TYPES[type];
   const reportTitle = reportConfig?.title;
 
@@ -555,7 +554,6 @@ function ReportDetailView({ type }) {
         <ReportPageHeader
           title="Report Not Found"
           periodText="Invalid report selection"
-          onBack={() => navigate('/reports')}
         />
       </div>
     );
@@ -574,7 +572,6 @@ function ReportDetailView({ type }) {
         title={reportTitle}
         periodText={periodSubtitle}
         icon={reportConfig.icon}
-        onBack={() => navigate('/reports')}
       />
 
       <ReportFilters

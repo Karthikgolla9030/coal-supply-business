@@ -4,17 +4,17 @@
   max-width: 680px;
   margin: 0 auto;
   width: 100%;
-  padding-top: 18px;
+  padding-top: 14px;
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ── Top Header ──────────────────────────────────────────────── */
+/* ── Top Action / Date Bar ───────────────────────────────────── */
 .sform-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .sform-header-left {

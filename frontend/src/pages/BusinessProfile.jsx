@@ -1,8 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   AlertCircle,
-  ArrowLeft,
-  Building2,
   Check,
   CheckCircle,
   ChevronDown,
@@ -26,6 +24,7 @@ import {
 } from 'lucide-react';
 import { getBusinessProfile, saveBusinessProfile } from '../api/businessProfile';
 import { INDIAN_STATES, getStateCode } from '../utils/states';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import client from '../api/client';
 import './BusinessProfile.css';
 
@@ -228,12 +227,36 @@ export default function BusinessProfilePage() {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     setForm(savedProfile);
     setErrors({});
     setAlert(null);
     setIsEditing(false);
-  };
+  }, [savedProfile]);
+
+  const isDirty = useMemo(() => {
+    if (!isEditing || loading) return false;
+    return Object.keys(INITIAL_FORM).some(
+      (key) => String(form[key] || '') !== String(savedProfile[key] || '')
+    );
+  }, [isEditing, loading, form, savedProfile]);
+
+  const handleExitEdit = useCallback(() => {
+    if (isEditing) {
+      handleCancel();
+      return true;
+    }
+    return false;
+  }, [isEditing, handleCancel]);
+
+  usePageHeaderConfig({
+    title: isEditing
+      ? (profileExists ? 'Edit Business Profile' : 'Set Up Business Profile')
+      : 'Business Profile',
+    fallback: '/',
+    hasUnsavedChanges: isDirty,
+    onBeforeBack: isEditing ? handleExitEdit : null,
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -293,28 +316,8 @@ export default function BusinessProfilePage() {
 
   return (
     <div className="bp-page">
-      <div className="bp-header-row">
-        <div className="bp-heading-group">
-          {isEditing ? (
-            <button
-              type="button"
-              className="bp-back-btn"
-              onClick={handleCancel}
-              aria-label="Back to Business Profile"
-            >
-              <ArrowLeft size={18} />
-            </button>
-          ) : (
-            <Building2 className="bp-title-icon" size={22} />
-          )}
-          <h1 className="bp-title">
-            {isEditing
-              ? (profileExists ? 'Edit Business Profile' : 'Set Up Business Profile')
-              : 'Business Profile'}
-          </h1>
-        </div>
-
-        {!isEditing && (
+      {!isEditing && (
+        <div className="bp-header-row">
           <button
             type="button"
             className="bp-edit-btn"
@@ -326,8 +329,8 @@ export default function BusinessProfilePage() {
             <Edit2 size={15} />
             <span>Edit</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {alert && (
         <div className={`alert alert-${alert.type} bp-alert`}>

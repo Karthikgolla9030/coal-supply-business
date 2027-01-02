@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  ArrowLeft,
   BarChart2,
   Check,
   ChevronDown,
@@ -9,29 +8,28 @@ import {
   Printer,
   Search,
 } from 'lucide-react';
+import { usePageHeaderConfig } from '../../context/NavigationContext';
 import { PERIOD_OPTIONS } from './reportDates';
 import './ReportShared.css';
 
 /**
- * Shared header for every individual report screen.
- * Displays Back to Reports button, icon badge, title, and active reporting period.
+ * Shared header metadata & period bar for every individual report screen.
+ * Displays report title in SectionNavigationHeader while keeping the period subtitle cleanly aligned.
  */
-export function ReportPageHeader({ title, periodText, onBack, icon: Icon = BarChart2 }) {
+export function ReportPageHeader({ title, periodText, icon: Icon = BarChart2 }) {
+  usePageHeaderConfig({
+    title,
+    fallback: '/reports',
+  });
+
   return (
     <div className="rpt-head-block">
-      <div className="no-print">
-        <button type="button" className="rpt-back-btn" onClick={onBack}>
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-          <span>Back to Reports</span>
-        </button>
-      </div>
-
       <div className="rpt-title-row">
         <div className="rpt-title-icon-box" aria-hidden="true">
-          <Icon size={20} strokeWidth={2} />
+          <Icon size={18} strokeWidth={2} />
         </div>
         <div className="rpt-title-meta">
-          <h1 className="rpt-title">{title}</h1>
+          <h1 className="rpt-title rpt-print-only">{title}</h1>
           <p className="rpt-period-sub no-print">{periodText}</p>
         </div>
       </div>

@@ -8,7 +8,6 @@ import {
 } from '../api/purchases';
 import { getSuppliers, createSupplier } from '../api/suppliers';
 import {
-  ArrowLeft,
   Save,
   Edit2,
   Plus,
@@ -28,6 +27,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { INDIAN_STATES } from '../utils/states';
+import { usePageHeaderConfig } from '../context/NavigationContext';
 import './PurchaseForm.css';
 
 const toLocalIsoDate = (date = new Date()) => {
@@ -250,6 +250,7 @@ export default function PurchaseDetailPage() {
   const [editing, setEditing] = useState(isNew);
   const [purchase, setPurchase] = useState(null);
   const [form, setForm] = useState(createEmptyPurchase);
+  const [initialForm, setInitialForm] = useState(createEmptyPurchase);
 
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(!isNew);
@@ -272,9 +273,11 @@ export default function PurchaseDetailPage() {
     if (isNew) {
       Promise.resolve().then(() => {
         if (!cancelled) {
+          const empty = createEmptyPurchase();
           setEditing(true);
           setPurchase(null);
-          setForm(createEmptyPurchase());
+          setForm(empty);
+          setInitialForm(empty);
           setLoading(false);
         }
       });
@@ -294,12 +297,14 @@ export default function PurchaseDetailPage() {
       .then((res) => {
         if (cancelled) return;
         setPurchase(res.data);
-        setForm({
+        const mapped = {
           ...res.data,
           quantity_tons: res.data.quantity_tons || '',
           rate_per_ton: res.data.rate_per_ton || '',
           gst_rate: res.data.gst_rate || '',
-        });
+        };
+        setForm(mapped);
+        setInitialForm(mapped);
       })
       .catch(() => {
         if (!cancelled) {
@@ -347,19 +352,28 @@ export default function PurchaseDetailPage() {
     if (isNew) {
       navigate('/purchases');
     } else {
-      if (purchase) {
-        setForm({
-          ...purchase,
-          quantity_tons: purchase.quantity_tons || '',
-          rate_per_ton: purchase.rate_per_ton || '',
-          gst_rate: purchase.gst_rate || '',
-        });
-      }
+      setForm(initialForm);
       setEditing(false);
       setErrors({});
       setAlert(null);
     }
   };
+
+  const headerTitle = isNew
+    ? 'Add Purchase'
+    : editing
+      ? `Edit Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`
+      : purchase
+        ? `Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`
+        : 'Purchase Details';
+
+  const isDirty = editing && JSON.stringify(form) !== JSON.stringify(initialForm);
+  const { clearDirtyNow } = usePageHeaderConfig({
+    title: headerTitle,
+    fallback: '/purchases',
+    hasUnsavedChanges: isDirty,
+    onBeforeBack: !isNew && editing ? handleCancel : null,
+  });
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -397,8 +411,17 @@ export default function PurchaseDetailPage() {
     request
       .then((res) => {
         setPurchase(res.data);
+        const mapped = {
+          ...res.data,
+          quantity_tons: res.data.quantity_tons || '',
+          rate_per_ton: res.data.rate_per_ton || '',
+          gst_rate: res.data.gst_rate || '',
+        };
+        setForm(mapped);
+        setInitialForm(mapped);
         setEditing(false);
         if (isNew) {
+          clearDirtyNow();
           navigate(`/purchases/${res.data.id}`, { replace: true });
         } else {
           setAlert({ type: 'success', message: 'Purchase updated successfully.' });
@@ -423,7 +446,10 @@ export default function PurchaseDetailPage() {
   const handleArchive = () => {
     setSaving(true);
     archivePurchase(id)
-      .then(() => navigate('/purchases'))
+      .then(() => {
+        clearDirtyNow();
+        navigate('/purchases');
+      })
       .catch(() => {
         setAlert({ type: 'error', message: 'Failed to archive.' });
         setSaving(false);
@@ -439,39 +465,24 @@ export default function PurchaseDetailPage() {
     );
   }
 
-  const pageTitle = isNew
-    ? 'Add Purchase'
-    : editing
-      ? `Edit Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`
-      : `Purchase ${purchase?.purchase_order_no || `#${purchase?.id || id}`}`;
-
   return (
     <div className="page-content pform-page">
-      <div className="pform-header">
-        <div className="pform-header-left">
-          <button
-            type="button"
-            className="pform-back-btn"
-            aria-label="Back to purchases"
-            onClick={() => navigate('/purchases')}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div className="pform-title-block">
-            <h1 className="pform-title">{pageTitle}</h1>
-            {!isNew && !editing && purchase?.purchase_date && (
-              <p className="pform-subtitle">Recorded on {formatDateLabel(purchase.purchase_date)}</p>
-            )}
-          </div>
-        </div>
+      {!isNew && !editing && (
+        <div className="pform-header">
+          {purchase?.purchase_date ? (
+            <p className="pform-subtitle">Recorded on {formatDateLabel(purchase.purchase_date)}</p>
+          ) : (
+            <span />
+          )}
 
-        {!isNew && !editing && purchase?.is_active && (
-          <button type="button" className="pform-edit-btn" onClick={() => setEditing(true)}>
-            <Edit2 size={14} />
-            <span>Edit</span>
-          </button>
-        )}
-      </div>
+          {purchase?.is_active && (
+            <button type="button" className="pform-edit-btn" onClick={() => setEditing(true)}>
+              <Edit2 size={14} />
+              <span>Edit</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {alert && (
         <div className={`alert alert-${alert.type}`} role="alert" style={{ marginBottom: '16px' }}>

@@ -274,12 +274,6 @@ export default function StockPage() {
 
   return (
     <div className="page-content stock-page">
-      {/* Page Heading (no subtitle) */}
-      <div className="stock-header-row">
-        <Layers size={22} className="stock-heading-icon" aria-hidden="true" />
-        <h1 className="stock-title">Stock</h1>
-      </div>
-
       {isShortage && (
         <div className="alert alert-danger stock-shortage-alert" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <AlertTriangle size={20} />
