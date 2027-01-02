@@ -1,0 +1,251 @@
+/* ── COAL INVOICE Reports Landing Page ───────────────────────── */
+
+.rep-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  width: 100%;
+  padding-top: 20px;
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Header (No Subtitle) ────────────────────────────────────── */
+.rep-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.rep-heading-icon-box {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  background: rgba(61, 209, 180, 0.09);
+  border: 1px solid rgba(61, 209, 180, 0.28);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rep-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+}
+
+/* ── Dynamic Reports Grid (Vertical Mobile, 2-Col Tablet/Desktop) */
+.rep-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+}
+
+/* ── Reusable Report Card ────────────────────────────────────── */
+.rep-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0d1c1d 0%, #091315 65%, #081012 100%);
+  border: 1px solid rgba(61, 209, 180, 0.16);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rep-card:hover {
+  border-color: rgba(61, 209, 180, 0.4);
+  background: linear-gradient(135deg, #102325 0%, #0c181a 65%, #091215 100%);
+}
+
+.rep-card:active {
+  transform: scale(0.992);
+}
+
+.rep-card-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.rep-card-icon-box {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 12px;
+  background: rgba(61, 209, 180, 0.08);
+  border: 1px solid rgba(61, 209, 180, 0.24);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rep-card-name {
+  margin: 0;
+  font-size: clamp(0.975rem, 4.1vw, 1.1rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f1f5f6;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.rep-view-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  background: rgba(11, 25, 27, 0.88);
+  border: 1px solid rgba(61, 209, 180, 0.42);
+  color: #46e0c1;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rep-card:hover .rep-view-btn,
+.rep-view-btn:hover {
+  background: rgba(61, 209, 180, 0.14);
+  border-color: #46e0c1;
+  color: #6df0d5;
+}
+
+.rep-card-wave {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 68%;
+  height: 54px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Responsive Breakpoints (320px to Desktop) ───────────────── */
+@media (min-width: 768px) {
+  .rep-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .rep-card {
+    padding: 18px 16px;
+  }
+
+  .rep-card-name {
+    font-size: 1.025rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .rep-card {
+    padding: 16px 13px;
+    gap: 8px;
+  }
+
+  .rep-card-left {
+    gap: 10px;
+  }
+
+  .rep-card-icon-box {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+
+  .rep-card-name {
+    font-size: 0.935rem;
+  }
+
+  .rep-view-btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 479px) {
+  .rep-grid {
+    gap: 12px;
+  }
+
+  .rep-card {
+    padding: 15px 13px;
+    gap: 10px;
+  }
+
+  .rep-card-left {
+    gap: 11px;
+  }
+
+  .rep-card-icon-box {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 11px;
+  }
+
+  .rep-view-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .rep-card {
+    padding: 13px 11px;
+    gap: 8px;
+  }
+
+  .rep-card-left {
+    gap: 9px;
+  }
+
+  .rep-card-icon-box {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 10px;
+  }
+
+  .rep-card-name {
+    font-size: 13.5px;
+  }
+
+  .rep-view-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+}

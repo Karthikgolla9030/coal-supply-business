@@ -1,85 +1,151 @@
 import { useNavigate } from 'react-router-dom';
-import { 
-  ShoppingCart, Tag, Package, Receipt, Users, Truck, TrendingUp, BarChart2, ArrowRight
+import {
+  ArrowRight,
+  BarChart2,
+  Box,
+  Receipt,
+  ShoppingCart,
+  Tag,
+  TrendingUp,
+  Truck,
+  Users,
 } from 'lucide-react';
+import './Reports.css';
 
-const REPORT_CARDS = [
+// Complete registry of every report route available in the application.
+const REPORT_ITEMS = [
   {
-    title: 'PURCHASE REPORT',
-    description: 'See what you purchased, from whom, and at what cost.',
-    icon: <ShoppingCart size={24} color="var(--color-primary)" />,
+    key: 'purchase',
+    title: 'Purchase Report',
     path: '/reports/purchase',
+    icon: ShoppingCart,
+    accent: 'teal',
   },
   {
-    title: 'SALES REPORT',
-    description: 'See what you sold, to whom, and at what value.',
-    icon: <Tag size={24} color="var(--color-primary)" />,
+    key: 'sales',
+    title: 'Sales Report',
     path: '/reports/sales',
+    icon: Tag,
+    accent: 'blue',
   },
   {
-    title: 'STOCK REPORT',
-    description: 'See purchased, sold, and available coal.',
-    icon: <Package size={24} color="var(--color-primary)" />,
+    key: 'stock',
+    title: 'Stock Report',
     path: '/reports/stock',
+    icon: Box,
+    accent: 'teal',
   },
   {
-    title: 'EXPENSE REPORT',
-    description: 'See where your business expenses are going.',
-    icon: <Receipt size={24} color="var(--color-primary)" />,
+    key: 'expense',
+    title: 'Expense Report',
     path: '/reports/expense',
+    icon: Receipt,
+    accent: 'blue',
   },
   {
-    title: 'CUSTOMER REPORT',
-    description: 'See sales activity by customer.',
-    icon: <Users size={24} color="var(--color-primary)" />,
+    key: 'customer',
+    title: 'Customer Report',
     path: '/reports/customer',
+    icon: Users,
+    accent: 'teal',
   },
   {
-    title: 'SUPPLIER REPORT',
-    description: 'See purchase activity by supplier.',
-    icon: <Truck size={24} color="var(--color-primary)" />,
+    key: 'supplier',
+    title: 'Supplier Report',
     path: '/reports/supplier',
+    icon: Truck,
+    accent: 'blue',
   },
   {
-    title: 'PROFIT & LOSS',
-    description: 'See estimated business profitability.',
-    icon: <TrendingUp size={24} color="var(--color-primary)" />,
+    key: 'profit-loss',
+    title: 'Profit & Loss',
     path: '/profit-loss',
+    icon: TrendingUp,
+    accent: 'teal',
   },
 ];
+
+function ReportWave({ id, accent }) {
+  const strokeColor = accent === 'blue' ? '#3B82F6' : '#26C2A3';
+  return (
+    <svg className="rep-card-wave" viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M10,56 C55,54 88,43 125,27 C155,14 185,6 220,3 L220,56 Z"
+        fill={`url(#${id})`}
+      />
+      <path
+        d="M10,56 C55,54 88,43 125,27 C155,14 185,6 220,3"
+        fill="none"
+        stroke={strokeColor}
+        strokeOpacity="0.45"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ReportCard({ report, onOpen }) {
+  const Icon = report.icon;
+
+  return (
+    <div
+      className="rep-card"
+      data-report-key={report.key}
+      onClick={() => onOpen(report.path)}
+    >
+      <div className="rep-card-left">
+        <div className="rep-card-icon-box" aria-hidden="true">
+          <Icon size={21} strokeWidth={1.85} />
+        </div>
+        <h2 className="rep-card-name">{report.title}</h2>
+      </div>
+
+      <button
+        type="button"
+        className="rep-view-btn"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen(report.path);
+        }}
+        aria-label={`View ${report.title}`}
+      >
+        <span>View Report</span>
+        <ArrowRight size={14} strokeWidth={2} />
+      </button>
+
+      <ReportWave id={`rep-wave-${report.key}`} accent={report.accent} />
+    </div>
+  );
+}
 
 export default function Reports() {
   const navigate = useNavigate();
 
   return (
-    <div className="page-content">
-      <div className="page-header">
-        <div className="page-header-content">
-          <h1 className="page-title">Reports</h1>
-          <p className="page-subtitle">View and analyze detailed business activity.</p>
+    <div className="page-content rep-page">
+      <div className="rep-header-row">
+        <div className="rep-heading-icon-box" aria-hidden="true">
+          <BarChart2 size={19} strokeWidth={2} />
         </div>
+        <h1 className="rep-title">Reports</h1>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '1.25rem', marginTop: '1rem' }}>
-        {REPORT_CARDS.map((card, i) => (
-          <div key={i} className="card" style={{ padding: '1.5rem', cursor: 'pointer', transition: 'transform 0.2s, box-shadow 0.2s', display: 'flex', flexDirection: 'column', height: '100%' }} onClick={() => navigate(card.path)}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-              <div style={{ padding: '0.75rem', backgroundColor: 'var(--color-primary-light)', borderRadius: '8px' }}>
-                {card.icon}
-              </div>
-              <div style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-text)' }}>
-                {card.title}
-              </div>
-            </div>
-            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', flex: 1, marginBottom: '1.5rem' }}>
-              {card.description}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', color: 'var(--color-primary)', fontWeight: 600, alignItems: 'center', gap: '0.5rem' }}>
-              View Report <ArrowRight size={16} />
-            </div>
-          </div>
+      <section className="rep-grid" aria-label="Available reports">
+        {REPORT_ITEMS.map((report) => (
+          <ReportCard
+            key={report.key}
+            report={report}
+            onOpen={navigate}
+          />
         ))}
-      </div>
+      </section>
     </div>
   );
 }
