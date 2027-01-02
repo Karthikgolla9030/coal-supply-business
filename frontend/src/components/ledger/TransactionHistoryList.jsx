@@ -64,9 +64,46 @@ const formatMoney = (amount) =>
     maximumFractionDigits: 0,
   }).format(Number(amount) || 0);
 
+const PAYMENT_METHOD_LABELS = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  BANK_TRANSFER: 'Bank Transfer',
+  CHEQUE: 'Cheque',
+  OTHER: 'Other',
+};
+
+const formatTransactionReference = (rawReference) => {
+  const raw = String(rawReference || '').trim();
+  if (!raw) return '—';
+
+  const stripped = raw
+    .replace(/^(?:auto[- ]?(?:generated|created)|system[- ]?generated)\s*(?:for|from|:|-)?\s*/i, '')
+    .replace(/^generated\s+(?:for|from)\s+/i, '')
+    .trim();
+
+  if (!stripped || /^(?:(?:ledger\s*)?entry(?:\s*#?\d+)?|auto[- ]?(?:generated|created))$/i.test(stripped)) {
+    return '—';
+  }
+
+  return stripped;
+};
+
+const formatPaymentMethod = (method) => {
+  const normalized = String(method || '').trim().toUpperCase();
+  if (!normalized) return '—';
+  if (PAYMENT_METHOD_LABELS[normalized]) {
+    return PAYMENT_METHOD_LABELS[normalized];
+  }
+  return normalized
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 const getTransactionTypeLabel = (recordType, transactionType, reference) => {
   if (recordType === 'ENTRY') {
-    if (reference && String(reference).toUpperCase().startsWith('INV')) {
+    const cleanRef = formatTransactionReference(reference);
+    if (cleanRef !== '—' && cleanRef.toUpperCase().startsWith('INV')) {
       return 'Invoice Created';
     }
     return transactionType === 'PAYABLE' ? 'Payable Entry' : 'Ledger Entry';
@@ -402,7 +439,7 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
                         <div>{label}</div>
                         {txn.unified_method && (
                           <div style={{ fontSize: 11.5, color: '#8f9ea5', marginTop: 2 }}>
-                            {txn.unified_method.replace(/_/g, ' ')}
+                            {formatPaymentMethod(txn.unified_method)}
                           </div>
                         )}
                       </td>
@@ -413,10 +450,12 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
                             onClick={(e) => e.stopPropagation()}
                             style={{ color: '#3dd1b4', fontWeight: 500 }}
                           >
-                            Invoice {txn.unified_reference}
+                            Invoice {formatTransactionReference(txn.unified_reference)}
                           </Link>
                         ) : (
-                          <span style={{ color: '#93a3ab' }}>{txn.unified_reference || '—'}</span>
+                          <span style={{ color: '#93a3ab' }}>
+                            {formatTransactionReference(txn.unified_reference)}
+                          </span>
                         )}
                       </td>
                       <td className="ml-td-right">
@@ -464,30 +503,40 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
                 txn.unified_transaction_type,
                 txn.unified_reference
               );
+              const referenceText = formatTransactionReference(txn.unified_reference);
+              const methodText = formatPaymentMethod(txn.unified_method);
               const isPositive = txn.unified_transaction_type === 'RECEIVABLE';
-              const isVoided = txn.unified_status === 'VOIDED';
+              const isVoided = String(txn.unified_status || '').toUpperCase() === 'VOIDED';
 
               return (
                 <div
                   key={`${txn.record_type}-${txn.id}-${idx}`}
-                  className="ml-record-card"
+                  className="ml-tx-card"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openDetails(txn)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openDetails(txn);
+                    }
+                  }}
                 >
-                  <div className="ml-record-top">
-                    <div className="ml-record-party">{txn.unified_party_name || '—'}</div>
+                  <div className="ml-tx-top">
+                    <div className="ml-tx-party">{txn.unified_party_name || '—'}</div>
                     <LedgerStatusBadge status={txn.unified_status} />
                   </div>
 
-                  <div className="ml-record-sub">
-                    <span>
-                      {label} • {txn.unified_date}
+                  <div className="ml-tx-sub">
+                    <span className="ml-tx-meta">
+                      {label} • {txn.unified_date || '—'}
                     </span>
                     <span
-                      className={`ml-amt-val ${
+                      className={`ml-tx-amount${
                         isVoided
-                          ? 'ml-amt-val--voided'
+                          ? ' ml-tx-amount--voided'
                           : isPositive
-                            ? 'ml-amt-val--positive'
+                            ? ' ml-tx-amount--positive'
                             : ''
                       }`}
                     >
@@ -496,22 +545,18 @@ export default function TransactionHistoryList({ refreshKey = 0 }) {
                     </span>
                   </div>
 
-                  {(txn.unified_reference || txn.unified_method) && (
-                    <div className="ml-record-amounts ml-record-amounts--two">
-                      <div className="ml-amt-col">
-                        <span className="ml-amt-label">Reference</span>
-                        <span className="ml-amt-val">{txn.unified_reference || '—'}</span>
-                      </div>
-                      {txn.unified_method && (
-                        <div className="ml-amt-col">
-                          <span className="ml-amt-label">Method</span>
-                          <span className="ml-amt-val">
-                            {txn.unified_method.replace(/_/g, ' ')}
-                          </span>
-                        </div>
-                      )}
+                  <div className="ml-tx-divider" aria-hidden="true" />
+
+                  <div className="ml-tx-details">
+                    <div className="ml-tx-detail-col">
+                      <span className="ml-tx-detail-label">Reference</span>
+                      <span className="ml-tx-detail-value">{referenceText}</span>
                     </div>
-                  )}
+                    <div className="ml-tx-detail-col">
+                      <span className="ml-tx-detail-label">Method</span>
+                      <span className="ml-tx-detail-value">{methodText}</span>
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -609,12 +654,10 @@ function TransactionDetailModal({ isOpen, onClose, transaction }) {
           </div>
 
           <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {transaction.unified_reference && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span style={{ color: '#8f9ea5' }}>Reference</span>
-                <span style={{ fontWeight: 500 }}>{transaction.unified_reference}</span>
-              </div>
-            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ color: '#8f9ea5' }}>Reference</span>
+              <span style={{ fontWeight: 500 }}>{formatTransactionReference(transaction.unified_reference)}</span>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <span style={{ color: '#8f9ea5' }}>Status</span>
               <LedgerStatusBadge status={transaction.unified_status} />
@@ -623,7 +666,7 @@ function TransactionDetailModal({ isOpen, onClose, transaction }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                 <span style={{ color: '#8f9ea5' }}>Payment Method</span>
                 <span style={{ fontWeight: 500 }}>
-                  {transaction.unified_method.replace(/_/g, ' ')}
+                  {formatPaymentMethod(transaction.unified_method)}
                 </span>
               </div>
             )}

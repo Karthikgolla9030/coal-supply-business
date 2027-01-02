@@ -725,6 +725,121 @@
   text-decoration: line-through;
 }
 
+/* ── Transactions Tab Cards ─────────────────────────────────── */
+.ml-tx-card {
+  background: #0f1619;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+  min-width: 0;
+}
+
+.ml-tx-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.ml-tx-card:focus-visible {
+  outline: 2px solid rgba(61, 209, 180, 0.5);
+  outline-offset: 2px;
+}
+
+.ml-tx-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ml-tx-top .ml-badge {
+  flex-shrink: 0;
+}
+
+.ml-tx-party {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #f4f7f8;
+  line-height: 1.35;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.ml-tx-sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.ml-tx-meta {
+  font-size: 12.5px;
+  color: #8f9ea5;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.ml-tx-amount {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #eef3f5;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ml-tx-amount--positive {
+  color: #3dd1b4;
+}
+
+.ml-tx-amount--voided {
+  color: #8b9aa2;
+  text-decoration: line-through;
+}
+
+.ml-tx-divider {
+  height: 1px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 11px 0;
+}
+
+.ml-tx-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ml-tx-detail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ml-tx-detail-label {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #8f9ea5;
+  line-height: 1.3;
+}
+
+.ml-tx-detail-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f1f5f6;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .ml-view-btn {
   height: 30px;
   padding: 0 11px;
