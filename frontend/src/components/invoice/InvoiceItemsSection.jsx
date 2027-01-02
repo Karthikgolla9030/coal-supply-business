@@ -4,7 +4,7 @@ const UNIT_OPTIONS = ['MT', 'KG', 'TON', 'QTL', 'NOS'];
 
 const EMPTY_ITEM = {
   product_name: '',
-  hsn_code: '',
+  hsn_code: '2701',
   quantity: '',
   unit: 'MT',
   rate: '',

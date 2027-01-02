@@ -68,7 +68,7 @@ export default function InvoiceNew() {
       items.some(
         (item) =>
           Boolean(item.product_name) ||
-          Boolean(item.hsn_code) ||
+          item.hsn_code !== EMPTY_ITEM.hsn_code ||
           item.quantity !== '' ||
           item.rate !== '' ||
           item.unit !== EMPTY_ITEM.unit
