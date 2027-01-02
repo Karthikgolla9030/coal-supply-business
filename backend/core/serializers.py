@@ -934,6 +934,15 @@ class LedgerEntrySerializer(serializers.ModelSerializer):
     remaining_amount = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True, source='get_remaining_amount')
     customer_name = serializers.CharField(source='customer.name', read_only=True)
     customer_phone = serializers.CharField(source='customer.phone', read_only=True)
+    rate_per_ton = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, write_only=True, min_value=Decimal('0.00')
+    )
+    gst_rate = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, write_only=True, min_value=Decimal('0.00')
+    )
+    initial_paid_amount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, write_only=True, min_value=Decimal('0.00')
+    )
 
     class Meta:
         model = LedgerEntry
@@ -946,6 +955,9 @@ class LedgerEntrySerializer(serializers.ModelSerializer):
             'party_name',
             'transaction_type',
             'amount',
+            'rate_per_ton',
+            'gst_rate',
+            'initial_paid_amount',
             'tcs_rate',
             'tcs_amount',
             'sale_order_no',
@@ -966,6 +978,15 @@ class LedgerEntrySerializer(serializers.ModelSerializer):
             'updated_at',
         ]
         read_only_fields = ['id', 'business', 'status', 'created_at', 'updated_at', 'paid_amount', 'remaining_amount']
+
+    def validate(self, attrs):
+        initial_paid = attrs.get('initial_paid_amount')
+        amount = attrs.get('amount')
+        if initial_paid is not None and amount is not None and initial_paid > amount:
+            raise serializers.ValidationError({
+                'initial_paid_amount': 'Paid amount cannot exceed total amount.'
+            })
+        return attrs
 
 # ─────────────────────────────────────────────────────────────
 # Audit Log (Phase 8)

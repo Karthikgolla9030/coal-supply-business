@@ -1,47 +1,79 @@
-import React, { useState } from 'react';
-import { X, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { useState, useRef } from 'react';
+import {
+  AlertCircle,
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowUpRight,
+  FileText,
+  Save,
+  Tag,
+  User,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { ledgerApi } from '../../api/ledger';
 import CustomerSelector from '../invoice/CustomerSelector';
+import CustomerCreateForm from '../customers/CustomerCreateForm';
+import './AddEntryModal.css';
+
+const toLocalIsoDate = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatINR = (amount) =>
+  `₹${(Number(amount) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export default function AddEntryModal({ isOpen, onClose, onSuccess }) {
+  const [viewMode, setViewMode] = useState('entry'); // 'entry' | 'create_customer'
+  const [savingCustomer, setSavingCustomer] = useState(false);
+
   const [type, setType] = useState('RECEIVABLE');
-  
-  // Selected Party object
-  const [selectedParty, setSelectedParty] = useState(null);
-  const [amount, setAmount] = useState('');
-  const [reference, setReference] = useState('');
-  const [notes, setNotes] = useState('');
-  
+  const [pendingSwitchType, setPendingSwitchType] = useState(null);
+
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [saleOrderNo, setSaleOrderNo] = useState('');
-  const [purchaseOrderNo, setPurchaseOrderNo] = useState('');
-  const [serialNo, setSerialNo] = useState('');
   const [truckNo, setTruckNo] = useState('');
-  const [entryDate, setEntryDate] = useState('');
   const [tons, setTons] = useState('');
   const [ratePerTon, setRatePerTon] = useState('');
+  const [gstRate, setGstRate] = useState('');
   const [tcsRate, setTcsRate] = useState('');
-  
+
+  const [payableAmount, setPayableAmount] = useState('');
+  const [paidAmount, setPaidAmount] = useState('');
+
+  const [reference, setReference] = useState('');
+  const [entryDate, setEntryDate] = useState(() => toLocalIsoDate());
+  const [notes, setNotes] = useState('');
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-
+  const bodyRef = useRef(null);
 
   if (!isOpen) return null;
 
   const resetForm = () => {
+    setViewMode('entry');
+    setSavingCustomer(false);
     setType('RECEIVABLE');
-    setSelectedParty(null);
-    setAmount('');
-    setReference('');
-    setNotes('');
+    setPendingSwitchType(null);
+    setSelectedCustomer(null);
     setSaleOrderNo('');
-    setPurchaseOrderNo('');
-    setSerialNo('');
     setTruckNo('');
-    setEntryDate('');
     setTons('');
     setRatePerTon('');
+    setGstRate('');
     setTcsRate('');
+    setPayableAmount('');
+    setPaidAmount('');
+    setReference('');
+    setEntryDate(toLocalIsoDate());
+    setNotes('');
     setError(null);
   };
 
@@ -50,470 +82,651 @@ export default function AddEntryModal({ isOpen, onClose, onSuccess }) {
     onClose();
   };
 
-  const baseAmount = type === 'RECEIVABLE' && tons && ratePerTon
-    ? (parseFloat(tons) * parseFloat(ratePerTon))
+  const scrollBodyTop = () => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Calculations
+  const qtyNum = parseFloat(tons) || 0;
+  const rateNum = parseFloat(ratePerTon) || 0;
+  const gstRateNum = parseFloat(gstRate) || 0;
+  const tcsRateNum = parseFloat(tcsRate) || 0;
+
+  const receivableHasInputs = tons !== '' && ratePerTon !== '';
+  const baseAmount = type === 'RECEIVABLE' && receivableHasInputs
+    ? qtyNum * rateNum
     : 0;
-  const tcsAmount = type === 'RECEIVABLE' && baseAmount && tcsRate 
-    ? (baseAmount * (parseFloat(tcsRate) / 100))
-    : 0;
-  const calculatedAmount = baseAmount ? (baseAmount + tcsAmount).toFixed(2) : '';
+  const gstAmount = type === 'RECEIVABLE' ? baseAmount * (gstRateNum / 100) : 0;
+  const tcsAmount = type === 'RECEIVABLE' ? baseAmount * (tcsRateNum / 100) : 0;
+  const receivableTotal = baseAmount + gstAmount + tcsAmount;
+
+  const payableNum = parseFloat(payableAmount) || 0;
+  const totalAmount = type === 'RECEIVABLE' ? receivableTotal : payableNum;
+  const paidNum = parseFloat(paidAmount) || 0;
+  const remainingBalance = Math.max(0, totalAmount - paidNum);
+
+  const hasModeSpecificData = () => {
+    if (type === 'RECEIVABLE') {
+      return Boolean(
+        saleOrderNo.trim() ||
+          truckNo.trim() ||
+          tons !== '' ||
+          ratePerTon !== '' ||
+          gstRate !== '' ||
+          tcsRate !== '' ||
+          paidAmount !== ''
+      );
+    }
+    return Boolean(payableAmount !== '' || paidAmount !== '');
+  };
+
+  const applyTypeSwitch = (nextType) => {
+    setType(nextType);
+    setPendingSwitchType(null);
+    setSaleOrderNo('');
+    setTruckNo('');
+    setTons('');
+    setRatePerTon('');
+    setGstRate('');
+    setTcsRate('');
+    setPayableAmount('');
+    setPaidAmount('');
+    setError(null);
+  };
+
+  const handleRequestTypeSwitch = (nextType) => {
+    if (nextType === type) return;
+    if (hasModeSpecificData()) {
+      setPendingSwitchType(nextType);
+      return;
+    }
+    applyTypeSwitch(nextType);
+  };
+
+  const handleCustomerCreated = (newCustomer) => {
+    setSelectedCustomer(newCustomer);
+    setViewMode('entry');
+    setError(null);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    
-    if (!selectedParty) {
-      setError("Please select or create a party.");
+
+    if (!selectedCustomer) {
+      setError('Please select or add a customer.');
+      scrollBodyTop();
       return;
     }
-    
-    let finalAmount = amount;
-    
+
     if (type === 'RECEIVABLE') {
-      if (!calculatedAmount || isNaN(calculatedAmount) || parseFloat(calculatedAmount) <= 0) {
-        setError("Please enter a valid quantity and rate to calculate the amount.");
+      if (!tons || qtyNum <= 0) {
+        setError('Please enter a valid coal quantity in tons.');
+        scrollBodyTop();
         return;
       }
-      finalAmount = calculatedAmount;
-    } else {
-      if (!amount || isNaN(amount) || parseFloat(amount) <= 0) {
-        setError("Please enter a valid amount greater than 0.");
+      if (ratePerTon === '' || rateNum <= 0) {
+        setError('Please enter a valid rate per ton.');
+        scrollBodyTop();
         return;
       }
+      if (gstRateNum < 0 || tcsRateNum < 0) {
+        setError('GST and TCS rates cannot be negative.');
+        scrollBodyTop();
+        return;
+      }
+      if (totalAmount <= 0) {
+        setError('Total amount must be greater than 0.');
+        scrollBodyTop();
+        return;
+      }
+    } else if (!payableAmount || payableNum <= 0) {
+      setError('Please enter a valid amount greater than 0.');
+      scrollBodyTop();
+      return;
+    }
+
+    if (paidAmount !== '' && paidNum < 0) {
+      setError('Paid amount cannot be negative.');
+      scrollBodyTop();
+      return;
+    }
+
+    if (paidNum > totalAmount) {
+      setError('Paid amount cannot exceed Total Amount.');
+      scrollBodyTop();
+      return;
     }
 
     try {
       setIsSubmitting(true);
-      
+
       const payload = {
         transaction_type: type,
-        amount: finalAmount,
-        reference: reference,
-        notes: notes,
+        customer: selectedCustomer.id,
+        amount: totalAmount.toFixed(2),
+        reference: reference.trim(),
+        notes: notes.trim(),
       };
-      
-      if (type === 'RECEIVABLE' && saleOrderNo) payload.sale_order_no = saleOrderNo;
-      if (type === 'PAYABLE' && purchaseOrderNo) payload.purchase_order_no = purchaseOrderNo;
-      if (serialNo) payload.serial_no = serialNo;
-      if (truckNo) payload.truck_no = truckNo;
+
       if (entryDate) payload.entry_date = entryDate;
-      if (tons) payload.tons = parseFloat(tons).toFixed(3);
-      if (tcsRate) {
-        payload.tcs_rate = parseFloat(tcsRate).toFixed(2);
-        payload.tcs_amount = tcsAmount.toFixed(2);
+      if (paidAmount !== '' && paidNum > 0) {
+        payload.initial_paid_amount = paidNum.toFixed(2);
       }
-      
-      if (selectedParty) {
-        payload.customer = selectedParty.id;
+
+      if (type === 'RECEIVABLE') {
+        payload.tons = qtyNum.toFixed(3);
+        payload.rate_per_ton = rateNum.toFixed(2);
+        payload.gst_rate = gstRateNum.toFixed(2);
+        payload.tcs_rate = tcsRateNum.toFixed(2);
+        payload.tcs_amount = tcsAmount.toFixed(2);
+        if (saleOrderNo.trim()) payload.sale_order_no = saleOrderNo.trim();
+        if (truckNo.trim()) payload.truck_no = truckNo.trim();
       }
 
       await ledgerApi.createLedgerEntry(payload);
       handleClose();
       if (onSuccess) onSuccess();
     } catch (err) {
-      setError(err.message || "Failed to save entry");
+      const data = err.response?.data;
+      if (data?.detail) {
+        setError(data.detail);
+      } else if (data && typeof data === 'object') {
+        const firstVal = Object.values(data)[0];
+        setError(Array.isArray(firstVal) ? firstVal[0] : String(firstVal));
+      } else {
+        setError(err.message || 'Failed to save entry.');
+      }
+      scrollBodyTop();
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal" style={{ maxWidth: 'min(600px, calc(100vw - 32px))' }}>
-        <div className="modal-header" style={{ padding: '1.5rem', paddingBottom: '1rem', borderBottom: 'none' }}>
-          <div>
-            <h2 className="modal-title" style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '0.25rem' }}>Add Entry</h2>
-            <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Record a new money-to-receive or money-to-pay entry.</div>
+    <div
+      className="ml-entry-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting && !savingCustomer) {
+          handleClose();
+        }
+      }}
+    >
+      <div
+        className="ml-entry-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ml-entry-modal-title"
+      >
+        {/* Modal Header */}
+        <div className="ml-entry-header">
+          <div className="ml-entry-header-left">
+            {viewMode === 'create_customer' && (
+              <button
+                type="button"
+                id="ml-back-to-entry-btn"
+                className="ml-entry-back-btn"
+                aria-label="Back to Add Entry"
+                onClick={() => setViewMode('entry')}
+                disabled={savingCustomer}
+              >
+                <ArrowLeft size={17} />
+              </button>
+            )}
+            <h2 id="ml-entry-modal-title" className="ml-entry-title">
+              {viewMode === 'create_customer' ? 'Add Customer' : 'Add Entry'}
+            </h2>
           </div>
-          <button className="btn-icon" onClick={handleClose} style={{ alignSelf: 'flex-start' }}>
-            <X size={20} />
+
+          <button
+            type="button"
+            className="ml-entry-close-btn"
+            aria-label="Close modal"
+            onClick={handleClose}
+            disabled={isSubmitting || savingCustomer}
+          >
+            <X size={18} />
           </button>
         </div>
 
-        <div className="modal-body" style={{ padding: '0 1.5rem 1.5rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {error && (
-            <div className="alert alert-danger" style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <AlertCircle size={16} />
-              {error}
-            </div>
-          )}
-
-          <form id="add-entry-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            {/* Section 1: Transaction Type */}
-            <div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-                <div 
-                  onClick={() => { setType('RECEIVABLE'); }}
-                  style={{
-                    padding: '1rem',
-                    border: type === 'RECEIVABLE' ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                    borderRadius: '0.5rem',
-                    cursor: 'pointer',
-                    backgroundColor: type === 'RECEIVABLE' ? 'var(--color-primary-transparent)' : 'var(--color-surface)',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.75rem',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <div style={{ color: type === 'RECEIVABLE' ? 'var(--color-primary)' : 'var(--color-text-muted)', marginTop: '0.125rem' }}>
-                    <ArrowDownLeft size={20} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: '600', color: 'var(--color-text)', marginBottom: '0.25rem' }}>Money to Receive</div>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', lineHeight: 1.4 }}>Record money customers owe you</div>
-                  </div>
-                  <div style={{ marginLeft: 'auto' }}>
-                    <div style={{ width: '1.25rem', height: '1.25rem', borderRadius: '50%', border: type === 'RECEIVABLE' ? '5px solid var(--color-primary)' : '1px solid var(--color-border)', backgroundColor: type === 'RECEIVABLE' ? 'var(--color-surface)' : 'transparent' }}></div>
-                  </div>
+        {/* Scrollable Content */}
+        <div className="ml-entry-body" ref={bodyRef}>
+          {viewMode === 'create_customer' ? (
+            <CustomerCreateForm
+              embedded
+              hideActions
+              formId="ml-create-customer-form"
+              onSavingChange={setSavingCustomer}
+              onCreated={handleCustomerCreated}
+              onCancel={() => setViewMode('entry')}
+            />
+          ) : (
+            <form id="ml-add-entry-form" className="ml-entry-form" onSubmit={handleSubmit} noValidate>
+              {error && (
+                <div className="ml-entry-alert" role="alert">
+                  <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <span>{error}</span>
                 </div>
+              )}
 
-                <div 
-                  onClick={() => { setType('PAYABLE'); setSelectedParty(null); }}
-                  style={{
-                    padding: '1rem',
-                    border: type === 'PAYABLE' ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                    borderRadius: '0.5rem',
-                    cursor: 'pointer',
-                    backgroundColor: type === 'PAYABLE' ? 'var(--color-primary-transparent)' : 'var(--color-surface)',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.75rem',
-                    transition: 'all 0.2s'
-                  }}
+              {/* Compact Entry Type Selector */}
+              <div className="ml-entry-types" role="radiogroup" aria-label="Entry type">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={type === 'RECEIVABLE'}
+                  id="ml-type-receivable"
+                  className={`ml-entry-type-btn${type === 'RECEIVABLE' ? ' is-active' : ''}`}
+                  onClick={() => handleRequestTypeSwitch('RECEIVABLE')}
                 >
-                  <div style={{ color: type === 'PAYABLE' ? 'var(--color-primary)' : 'var(--color-text-muted)', marginTop: '0.125rem' }}>
-                    <ArrowUpRight size={20} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: '600', color: 'var(--color-text)', marginBottom: '0.25rem' }}>Money to Pay</div>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', lineHeight: 1.4 }}>Record money you owe suppliers or other parties</div>
-                  </div>
-                  <div style={{ marginLeft: 'auto' }}>
-                    <div style={{ width: '1.25rem', height: '1.25rem', borderRadius: '50%', border: type === 'PAYABLE' ? '5px solid var(--color-primary)' : '1px solid var(--color-border)', backgroundColor: type === 'PAYABLE' ? 'var(--color-surface)' : 'transparent' }}></div>
-                  </div>
-                </div>
+                  <span className="ml-entry-type-icon" aria-hidden="true">
+                    <ArrowDownLeft size={17} />
+                  </span>
+                  <span className="ml-entry-type-label">Money to Receive</span>
+                  <span className="ml-entry-type-dot" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={type === 'PAYABLE'}
+                  id="ml-type-payable"
+                  className={`ml-entry-type-btn${type === 'PAYABLE' ? ' is-active' : ''}`}
+                  onClick={() => handleRequestTypeSwitch('PAYABLE')}
+                >
+                  <span className="ml-entry-type-icon" aria-hidden="true">
+                    <ArrowUpRight size={17} />
+                  </span>
+                  <span className="ml-entry-type-label">Money to Pay</span>
+                  <span className="ml-entry-type-dot" aria-hidden="true" />
+                </button>
               </div>
-            </div>
 
-            {type === 'RECEIVABLE' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', padding: '0.5rem' }}>
-
-                {/* TO RECEIVE DETAILS */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>To Receive Details</h3>
-                  <CustomerSelector
-                    selected={selectedParty}
-                    onSelect={(p) => setSelectedParty(p)}
-                    partyType={['CUSTOMER', 'OTHER']}
-                    label={'CUSTOMER'}
-                    helperText={'Select the customer who needs to pay you.'}
-                  />
+              {/* Section 1: Entry Details */}
+              <section className="ml-entry-section">
+                <div className="ml-entry-section-head">
+                  <User size={16} className="ml-entry-section-icon" aria-hidden="true" />
+                  <span>Entry Details</span>
                 </div>
 
-                {/* ORDER DETAILS */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>Order Details</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="saleOrderNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Sale Order No.</label>
-                      <input 
-                        id="saleOrderNo"
-                        type="text" 
-                        className="form-input" 
-                        placeholder="e.g. SO-1001" 
-                        value={saleOrderNo}
-                        onChange={(e) => setSaleOrderNo(e.target.value)}
-                      />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="serialNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Serial No.</label>
-                      <input 
-                        id="serialNo"
-                        type="text" 
-                        className="form-input" 
-                        placeholder="e.g. SN-001" 
-                        value={serialNo}
-                        onChange={(e) => setSerialNo(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
+                <CustomerSelector
+                  selected={selectedCustomer}
+                  onSelect={(cust) => {
+                    setSelectedCustomer(cust);
+                    if (error) setError(null);
+                  }}
+                  label="Customer"
+                  required
+                  loadOnFocus
+                  allowEdit={false}
+                  searchPlaceholder="Select or search customer..."
+                  onAddClick={() => setViewMode('create_customer')}
+                />
 
-                {/* DELIVERY DETAILS */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>Delivery Details</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="truckNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Truck No.</label>
-                      <input 
-                        id="truckNo"
-                        type="text" 
-                        className="form-input" 
-                        placeholder="e.g. AP 40 XY 1234" 
-                        value={truckNo}
-                        onChange={(e) => setTruckNo(e.target.value)}
-                      />
+                {type === 'RECEIVABLE' ? (
+                  <>
+                    <div className="ml-entry-grid-2">
+                      <div className="ml-entry-field">
+                        <label className="ml-entry-label" htmlFor="saleOrderNo">
+                          Sale Order No.
+                        </label>
+                        <input
+                          id="saleOrderNo"
+                          type="text"
+                          className="ml-entry-input"
+                          placeholder="e.g. SO-1001"
+                          value={saleOrderNo}
+                          onChange={(e) => setSaleOrderNo(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="ml-entry-field">
+                        <label className="ml-entry-label" htmlFor="truckNo">
+                          Truck No.
+                        </label>
+                        <input
+                          id="truckNo"
+                          type="text"
+                          className="ml-entry-input"
+                          placeholder="e.g. AP 40 XY 1234"
+                          value={truckNo}
+                          onChange={(e) => setTruckNo(e.target.value)}
+                        />
+                      </div>
                     </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="tons" style={{ display: 'block', marginBottom: '0.25rem' }}>Coal Quantity (Tons) <span className="required">*</span></label>
-                      <input 
+
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label" htmlFor="tons">
+                        Coal Quantity (Tons)<span className="required">*</span>
+                      </label>
+                      <input
                         id="tons"
-                        type="number" 
+                        type="number"
+                        inputMode="decimal"
                         step="0.001"
                         min="0.001"
-                        className="form-input" 
-                        placeholder="Enter quantity in tons" 
+                        className="ml-entry-input"
+                        placeholder="Enter quantity in tons"
                         value={tons}
                         onChange={(e) => setTons(e.target.value)}
                         onWheel={(e) => e.target.blur()}
                         required
                       />
                     </div>
+                  </>
+                ) : (
+                  <div className="ml-entry-field">
+                    <label className="ml-entry-label" htmlFor="amount">
+                      Amount (₹)<span className="required">*</span>
+                    </label>
+                    <input
+                      id="amount"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0.01"
+                      className="ml-entry-input"
+                      placeholder="Enter amount"
+                      value={payableAmount}
+                      onChange={(e) => setPayableAmount(e.target.value)}
+                      onWheel={(e) => e.target.blur()}
+                      required
+                    />
                   </div>
-                </div>
+                )}
+              </section>
 
-                {/* PRICING */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>Pricing</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="ratePerTon" style={{ display: 'block', marginBottom: '0.25rem' }}>Rate per Ton <span className="required">*</span></label>
-                      <input 
+              {/* Section 2: Pricing (Money to Receive only) */}
+              {type === 'RECEIVABLE' && (
+                <section className="ml-entry-section">
+                  <div className="ml-entry-section-head">
+                    <Tag size={16} className="ml-entry-section-icon" aria-hidden="true" />
+                    <span>Pricing</span>
+                  </div>
+
+                  <div className="ml-entry-grid-2">
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label" htmlFor="ratePerTon">
+                        Rate per Ton (₹)<span className="required">*</span>
+                      </label>
+                      <input
                         id="ratePerTon"
-                        type="number" 
+                        type="number"
+                        inputMode="decimal"
                         step="0.01"
                         min="0.01"
-                        className="form-input" 
-                        placeholder="Enter rate per ton" 
+                        className="ml-entry-input"
+                        placeholder="Enter rate per ton"
                         value={ratePerTon}
                         onChange={(e) => setRatePerTon(e.target.value)}
                         onWheel={(e) => e.target.blur()}
                         required
                       />
                     </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem' }}>Amount</label>
-                      <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', color: calculatedAmount ? 'var(--color-text)' : 'var(--color-text-muted)', display: 'flex', alignItems: 'center', opacity: 0.9 }}>
-                        {calculatedAmount ? `₹${calculatedAmount}` : 'Enter quantity and rate'}
+
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label">Amount</label>
+                      <div
+                        id="ml_base_amount"
+                        className={`ml-entry-readonly${!receivableHasInputs ? ' ml-entry-readonly--muted' : ''}`}
+                      >
+                        {receivableHasInputs ? formatINR(baseAmount) : '₹0.00'}
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem', marginTop: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="tcsRate" style={{ display: 'block', marginBottom: '0.25rem' }}>TCS Rate (%)</label>
-                      <input 
-                        id="tcsRate"
-                        type="number" 
+
+                  <div className="ml-entry-grid-2">
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label" htmlFor="gstRate">
+                        GST Rate (%)
+                      </label>
+                      <input
+                        id="gstRate"
+                        type="number"
+                        inputMode="decimal"
                         step="0.01"
                         min="0"
-                        className="form-input" 
-                        placeholder="Enter TCS rate" 
+                        className="ml-entry-input"
+                        placeholder="0.00"
+                        value={gstRate}
+                        onChange={(e) => setGstRate(e.target.value)}
+                        onWheel={(e) => e.target.blur()}
+                      />
+                    </div>
+
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label">GST Amount</label>
+                      <div
+                        id="ml_gst_amount"
+                        className={`ml-entry-readonly${!gstAmount ? ' ml-entry-readonly--muted' : ''}`}
+                      >
+                        {formatINR(gstAmount)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ml-entry-grid-2">
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label" htmlFor="tcsRate">
+                        TCS Rate (%)
+                      </label>
+                      <input
+                        id="tcsRate"
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        className="ml-entry-input"
+                        placeholder="0.00"
                         value={tcsRate}
                         onChange={(e) => setTcsRate(e.target.value)}
                         onWheel={(e) => e.target.blur()}
                       />
                     </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem' }}>TCS Amount</label>
-                      <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', color: tcsAmount ? 'var(--color-text)' : 'var(--color-text-muted)', display: 'flex', alignItems: 'center', opacity: 0.9 }}>
-                        {tcsAmount ? `₹${tcsAmount.toFixed(2)}` : '₹0.00'}
+
+                    <div className="ml-entry-field">
+                      <label className="ml-entry-label">TCS Amount</label>
+                      <div
+                        id="ml_tcs_amount"
+                        className={`ml-entry-readonly${!tcsAmount ? ' ml-entry-readonly--muted' : ''}`}
+                      >
+                        {formatINR(tcsAmount)}
                       </div>
                     </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Section 3: Payment / Balance */}
+              <section className="ml-entry-section">
+                <div className="ml-entry-section-head">
+                  <Wallet size={16} className="ml-entry-section-icon" aria-hidden="true" />
+                  <span>Payment / Balance</span>
+                </div>
+
+                <div className="ml-entry-field">
+                  <label className="ml-entry-label">Total Amount</label>
+                  <div
+                    id="ml_total_amount"
+                    className={`ml-entry-readonly ml-entry-readonly--total`}
+                  >
+                    {formatINR(totalAmount)}
                   </div>
                 </div>
 
-                {/* PAYMENT / BALANCE */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>Payment / Balance</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0, gridColumn: '1 / -1' }}>
-                      <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem' }}>Total Amount</label>
-                      <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', color: calculatedAmount ? 'var(--color-text)' : 'var(--color-text-muted)', display: 'flex', alignItems: 'center', fontSize: '1.125rem', fontWeight: '600', padding: '0.75rem 1rem' }}>
-                        {calculatedAmount ? `₹${calculatedAmount}` : '₹0.00'}
-                      </div>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem' }}>Paid Amount</label>
-                      <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-success)', display: 'flex', alignItems: 'center', fontWeight: '600' }}>
-                        ₹0.00
-                      </div>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem' }}>Remaining Balance</label>
-                      <div className="form-input" style={{ backgroundColor: 'var(--color-bg-subtle)', color: calculatedAmount ? 'var(--color-danger)' : 'var(--color-text-muted)', display: 'flex', alignItems: 'center', fontWeight: '600' }}>
-                        {calculatedAmount ? `₹${calculatedAmount}` : '₹0.00'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ADDITIONAL INFORMATION */}
-                <div>
-                  <h3 style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', fontWeight: 600 }}>Additional Information</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="reference" style={{ display: 'block', marginBottom: '0.25rem' }}>Reference / Reason</label>
-                      <input 
-                        id="reference"
-                        type="text" 
-                        className="form-input" 
-                        placeholder="e.g. Coal sale / customer order" 
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                      />
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" htmlFor="entryDate" style={{ display: 'block', marginBottom: '0.25rem' }}>Date</label>
-                      <input 
-                        id="entryDate"
-                        type="date" 
-                        className="form-input" 
-                        value={entryDate}
-                        onChange={(e) => setEntryDate(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="form-group" style={{ marginTop: '1.25rem', marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="notes" style={{ display: 'block', marginBottom: '0.5rem' }}>Notes <span style={{ color: 'var(--color-text-muted)', fontWeight: 'normal' }}>(Optional)</span></label>
-                    <textarea 
-                      id="notes"
-                      className="form-textarea" 
-                      placeholder="Add any additional notes..." 
-                      rows="3"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                    ></textarea>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <CustomerSelector
-                  selected={selectedParty}
-                  onSelect={(p) => setSelectedParty(p)}
-                  partyType={['SUPPLIER', 'TRANSPORTER', 'OTHER']}
-                  label={'PARTY'}
-                  helperText={'Select the supplier, transporter, or other party you need to pay.'}
-                />
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="amount" style={{ display: 'block', marginBottom: '0.5rem' }}>Amount (₹) <span className="required">*</span></label>
-                    <input 
-                      id="amount"
-                      type="number" 
+                <div className="ml-entry-grid-2">
+                  <div className="ml-entry-field">
+                    <label className="ml-entry-label" htmlFor="ml_paid_amount">
+                      Paid Amount
+                    </label>
+                    <input
+                      id="ml_paid_amount"
+                      type="number"
+                      inputMode="decimal"
                       step="0.01"
-                      min="0.01"
-                      className="form-input" 
-                      placeholder="Enter amount" 
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      onWheel={(e) => e.target.blur()}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="purchaseOrderNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Purchase Order No.</label>
-                    <input 
-                      id="purchaseOrderNo"
-                      type="text" 
-                      className="form-input" 
-                      placeholder="e.g. PO-1001" 
-                      value={purchaseOrderNo}
-                      onChange={(e) => setPurchaseOrderNo(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="serialNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Serial No.</label>
-                    <input 
-                      id="serialNo"
-                      type="text" 
-                      className="form-input" 
-                      placeholder="e.g. SN-001" 
-                      value={serialNo}
-                      onChange={(e) => setSerialNo(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="truckNo" style={{ display: 'block', marginBottom: '0.25rem' }}>Truck No.</label>
-                    <input 
-                      id="truckNo"
-                      type="text" 
-                      className="form-input" 
-                      placeholder="e.g. AP 40 XY 1234" 
-                      value={truckNo}
-                      onChange={(e) => setTruckNo(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="entryDate" style={{ display: 'block', marginBottom: '0.25rem' }}>Date</label>
-                    <input 
-                      id="entryDate"
-                      type="date" 
-                      className="form-input" 
-                      value={entryDate}
-                      onChange={(e) => setEntryDate(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="tons" style={{ display: 'block', marginBottom: '0.25rem' }}>Tons</label>
-                    <input 
-                      id="tons"
-                      type="number" 
-                      step="0.001"
-                      min="0.001"
-                      className="form-input" 
-                      placeholder="Enter quantity in tons" 
-                      value={tons}
-                      onChange={(e) => setTons(e.target.value)}
+                      min="0"
+                      className="ml-entry-input"
+                      placeholder="0.00"
+                      value={paidAmount}
+                      onChange={(e) => setPaidAmount(e.target.value)}
                       onWheel={(e) => e.target.blur()}
                     />
                   </div>
+
+                  <div className="ml-entry-field">
+                    <label className="ml-entry-label">Remaining Balance</label>
+                    <div
+                      id="ml_remaining_balance"
+                      className={`ml-entry-readonly${
+                        remainingBalance > 0
+                          ? ' ml-entry-readonly--due'
+                          : totalAmount > 0
+                            ? ' ml-entry-readonly--paid'
+                            : ' ml-entry-readonly--muted'
+                      }`}
+                    >
+                      {formatINR(remainingBalance)}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 4: Additional Information */}
+              <section className="ml-entry-section">
+                <div className="ml-entry-section-head">
+                  <FileText size={16} className="ml-entry-section-icon" aria-hidden="true" />
+                  <span>Additional Information</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1.25rem' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label" htmlFor="reference" style={{ display: 'block', marginBottom: '0.25rem' }}>Reference / Reason</label>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.5rem' }}>Invoice number, bill number, or reason.</div>
-                    <input 
+                <div className="ml-entry-grid-2">
+                  <div className="ml-entry-field">
+                    <label className="ml-entry-label" htmlFor="reference">
+                      Reference / Reason
+                    </label>
+                    <input
                       id="reference"
-                      type="text" 
-                      className="form-input" 
-                      placeholder="e.g. Coal Purchase" 
+                      type="text"
+                      className="ml-entry-input"
+                      placeholder={type === 'RECEIVABLE' ? 'e.g. Coal order' : 'e.g. Invoice / refund'}
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
                     />
                   </div>
+
+                  <div className="ml-entry-field">
+                    <label className="ml-entry-label" htmlFor="entryDate">
+                      Date
+                    </label>
+                    <input
+                      id="entryDate"
+                      type="date"
+                      className="ml-entry-input ml-entry-date"
+                      value={entryDate}
+                      onChange={(e) => setEntryDate(e.target.value)}
+                    />
+                  </div>
                 </div>
 
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="notes" style={{ display: 'block', marginBottom: '0.5rem' }}>Notes <span style={{ color: 'var(--color-text-muted)', fontWeight: 'normal' }}>(Optional)</span></label>
-                  <textarea 
+                <div className="ml-entry-field">
+                  <label className="ml-entry-label" htmlFor="notes">
+                    Notes <span style={{ color: '#8f9ea5', fontWeight: 400 }}>(Optional)</span>
+                  </label>
+                  <textarea
                     id="notes"
-                    className="form-textarea" 
-                    placeholder="Add any additional notes..." 
-                    rows="3"
+                    className="ml-entry-textarea"
+                    placeholder="Additional notes..."
+                    rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                  ></textarea>
+                  />
                 </div>
-              </div>
-            )}
-          </form>
+              </section>
+            </form>
+          )}
         </div>
 
-        <div className="modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleClose} disabled={isSubmitting}>
-            Cancel
-          </button>
-          <button type="submit" form="add-entry-form" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Entry'}
-          </button>
+        {/* Fixed Modal Footer */}
+        <div className="ml-entry-footer">
+          {viewMode === 'create_customer' ? (
+            <>
+              <button
+                type="button"
+                className="ml-entry-btn-cancel"
+                id="ml-cust-cancel-btn"
+                onClick={() => setViewMode('entry')}
+                disabled={savingCustomer}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="ml-create-customer-form"
+                className="ml-entry-btn-save"
+                id="save-customer-btn"
+                disabled={savingCustomer}
+              >
+                <Save size={16} />
+                <span>{savingCustomer ? 'Saving…' : 'Save Customer'}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="ml-entry-btn-cancel"
+                id="ml-entry-cancel-btn"
+                onClick={handleClose}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="ml-add-entry-form"
+                className="ml-entry-btn-save"
+                id="ml-entry-save-btn"
+                disabled={isSubmitting}
+              >
+                <Save size={16} />
+                <span>{isSubmitting ? 'Saving…' : 'Save Entry'}</span>
+              </button>
+            </>
+          )}
         </div>
+
+        {/* Type Switch Confirmation Guard */}
+        {pendingSwitchType && (
+          <div className="ml-entry-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="ml-switch-title">
+            <div className="ml-entry-confirm-card">
+              <h3 id="ml-switch-title" className="ml-entry-confirm-title">
+                Switch Entry Type?
+              </h3>
+              <p className="ml-entry-confirm-text">
+                Switching to {pendingSwitchType === 'PAYABLE' ? 'Money to Pay' : 'Money to Receive'} will discard entered amount and delivery fields from the current type.
+              </p>
+              <div className="ml-entry-confirm-actions">
+                <button
+                  type="button"
+                  id="ml-switch-cancel-btn"
+                  className="ml-entry-btn-cancel"
+                  onClick={() => setPendingSwitchType(null)}
+                >
+                  Keep Editing
+                </button>
+                <button
+                  type="button"
+                  id="ml-switch-confirm-btn"
+                  className="ml-entry-btn-save"
+                  onClick={() => applyTypeSwitch(pendingSwitchType)}
+                >
+                  Switch Type
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

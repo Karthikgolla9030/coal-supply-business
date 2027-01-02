@@ -1,0 +1,15 @@
+export const EMPTY_CUSTOMER_FORM = {
+  name: '',
+  party_type: 'CUSTOMER',
+  address: '',
+  gst_registered: false,
+  gstin: '',
+  gst_verified: false,
+  gst_status: '',
+  gst_legal_name: '',
+  gst_trade_name: '',
+  aadhaar_no: '',
+  state: '',
+  state_code: '',
+  phone: '',
+};

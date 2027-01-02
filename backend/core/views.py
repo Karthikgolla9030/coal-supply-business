@@ -1581,32 +1581,56 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
         return LedgerEntry.objects.filter(business=user.business_profile).order_by('-created_at')
 
     def perform_create(self, serializer):
+        from decimal import Decimal
+        from django.utils import timezone
+        from core.models import LedgerPayment, Sale
+
+        rate_per_ton = serializer.validated_data.pop('rate_per_ton', None)
+        gst_rate = serializer.validated_data.pop('gst_rate', None)
+        initial_paid_amount = serializer.validated_data.pop('initial_paid_amount', None)
+
         with transaction.atomic():
             entry = serializer.save(business=self.request.user.business_profile)
-            
-            # Auto-create synced Sale if it's a Receivable and not already linked
+
+            # Auto-create synced Sale if it's a Receivable and has required sale fields
             if entry.transaction_type == 'RECEIVABLE' and not getattr(entry, 'sale', None):
-                from core.models import Sale
-                from decimal import Decimal
-                sale = Sale.objects.create(
-                    business=entry.business,
-                    customer=entry.customer,
-                    sale_date=entry.entry_date,
-                    sale_order_no=entry.sale_order_no,
-                    serial_no=entry.serial_no,
-                    truck_no=entry.truck_no,
-                    quantity_tons=entry.tons or Decimal('0.000'),
-                    rate_per_ton=Decimal('0.00'),
-                    sale_amount=entry.amount - (entry.tcs_amount or Decimal('0.00')),
-                    total_amount=entry.amount,
-                    gst_amount=Decimal('0.00'),
-                    tcs_rate=entry.tcs_rate or Decimal('0.00'),
-                    tcs_amount=entry.tcs_amount or Decimal('0.00'),
-                    notes=f"Auto-generated for Ledger Entry #{entry.id}"
+                if entry.customer and entry.tons and entry.tons > Decimal('0.000'):
+                    resolved_gst_rate = gst_rate if gst_rate is not None else Decimal('0.00')
+                    resolved_tcs_rate = entry.tcs_rate or Decimal('0.00')
+                    if rate_per_ton is not None:
+                        resolved_rate = rate_per_ton
+                    else:
+                        divisor = Decimal('1.00') + (resolved_gst_rate + resolved_tcs_rate) / Decimal('100.00')
+                        resolved_rate = ((entry.amount / entry.tons) / divisor).quantize(Decimal('0.01')) if divisor > 0 else Decimal('0.00')
+                    sale = Sale.objects.create(
+                        business=entry.business,
+                        customer=entry.customer,
+                        sale_date=entry.entry_date or timezone.localdate(),
+                        sale_order_no=entry.sale_order_no,
+                        serial_no=entry.serial_no,
+                        truck_no=entry.truck_no,
+                        quantity_tons=entry.tons,
+                        rate_per_ton=resolved_rate,
+                        sale_amount=Decimal('0.00'),
+                        gst_rate=resolved_gst_rate,
+                        gst_amount=Decimal('0.00'),
+                        tcs_rate=resolved_tcs_rate,
+                        tcs_amount=entry.tcs_amount or Decimal('0.00'),
+                        total_amount=entry.amount,
+                        notes=f"Auto-generated for Ledger Entry #{entry.id}"
+                    )
+                    entry.sale = sale
+                    entry.save(update_fields=['sale'])
+
+            if initial_paid_amount and initial_paid_amount > Decimal('0.00'):
+                LedgerPayment.objects.create(
+                    ledger_entry=entry,
+                    amount=initial_paid_amount,
+                    payment_date=entry.entry_date or timezone.localdate(),
+                    payment_method='CASH',
+                    notes='Initial payment recorded with entry',
                 )
-                entry.sale = sale
-                entry.save(update_fields=['sale'])
-                
+
             AuditLog.objects.create(
                 business=entry.business,
                 user=self.request.user,
