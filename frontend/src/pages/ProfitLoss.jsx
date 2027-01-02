@@ -1,355 +1,535 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect } from 'react';
+import {
+  AlertCircle,
+  BarChart2,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  DollarSign,
+  Download,
+  Info,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
 import { getBusinessDashboard } from '../api/dashboard';
-import { TrendingUp, TrendingDown, DollarSign, Info, ChevronDown, ChevronUp } from 'lucide-react';
-import EmptyState from '../components/EmptyState';
-import PageHeader from '../components/layout/PageHeader';
+import { downloadBusinessReport } from '../api/reports';
+import './ProfitLoss.css';
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2
-  }).format(amount || 0);
+const DATE_RANGE_OPTIONS = [
+  'All Time',
+  'Today',
+  'This Week',
+  'This Month',
+  'Last Month',
+  'This Quarter',
+  'This Year',
+  'Custom Range',
+];
+
+const toLocalIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
+
+const buildDateRangeParams = (dateRange, customStart, customEnd) => {
+  const now = new Date();
+
+  if (dateRange === 'Today') {
+    const d = toLocalIsoDate(now);
+    return { start_date: d, end_date: d };
+  }
+  if (dateRange === 'This Week') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateRange === 'This Month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateRange === 'Last Month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateRange === 'This Quarter') {
+    const quarter = Math.floor(now.getMonth() / 3);
+    const start = new Date(now.getFullYear(), quarter * 3, 1);
+    const end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateRange === 'This Year') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    const end = new Date(now.getFullYear(), 11, 31);
+    return { start_date: toLocalIsoDate(start), end_date: toLocalIsoDate(end) };
+  }
+  if (dateRange === 'Custom Range') {
+    if (!customStart || !customEnd) return null;
+    return { start_date: customStart, end_date: customEnd };
+  }
+  return {};
+};
+
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount || 0);
 
 export default function ProfitLoss() {
   const [dateRange, setDateRange] = useState('This Month');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
-  
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState(null);
   const [showExplanation, setShowExplanation] = useState(false);
 
-  // Compute the active date range string for display
-  const activeDateString = useMemo(() => {
-    if (dateRange === 'Custom Range') {
-      if (customStart && customEnd) {
-        return `${new Date(customStart).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})} – ${new Date(customEnd).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})}`;
-      }
-      return 'Custom Range';
-    }
-    return dateRange;
+  useEffect(() => {
+    const params = buildDateRangeParams(dateRange, customStart, customEnd);
+    if (params === null) return undefined;
+
+    let cancelled = false;
+
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) {
+          setLoading(true);
+          setError(null);
+        }
+        return getBusinessDashboard(params);
+      })
+      .then((res) => {
+        if (!cancelled) setData(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Unable to load profit & loss summary. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [dateRange, customStart, customEnd]);
 
-  const fetchDashboardData = useCallback(() => {
-    setLoading(true);
+  const handleDownloadPdf = async () => {
+    if (downloading) return;
+    setDownloading(true);
     setError(null);
 
-    let params = {};
-    const today = new Date();
-    
-    if (dateRange === 'Today') {
-      const d = today.toISOString().split('T')[0];
-      params = { start_date: d, end_date: d };
-    } else if (dateRange === 'This Week') {
-      const first = today.getDate() - today.getDay();
-      const firstDay = new Date(today.setDate(first)).toISOString().split('T')[0];
-      const lastDay = new Date(today.setDate(first + 6)).toISOString().split('T')[0];
-      params = { start_date: firstDay, end_date: lastDay };
-    } else if (dateRange === 'This Month') {
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
-      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
-      params = { start_date: firstDay, end_date: lastDay };
-    } else if (dateRange === 'Last Month') {
-      const firstDay = new Date(today.getFullYear(), today.getMonth() - 1, 1).toISOString().split('T')[0];
-      const lastDay = new Date(today.getFullYear(), today.getMonth(), 0).toISOString().split('T')[0];
-      params = { start_date: firstDay, end_date: lastDay };
-    } else if (dateRange === 'This Quarter') {
-      const quarter = Math.floor(today.getMonth() / 3);
-      const firstDay = new Date(today.getFullYear(), quarter * 3, 1).toISOString().split('T')[0];
-      const lastDay = new Date(today.getFullYear(), quarter * 3 + 3, 0).toISOString().split('T')[0];
-      params = { start_date: firstDay, end_date: lastDay };
-    } else if (dateRange === 'This Year') {
-      const firstDay = new Date(today.getFullYear(), 0, 1).toISOString().split('T')[0];
-      const lastDay = new Date(today.getFullYear(), 11, 31).toISOString().split('T')[0];
-      params = { start_date: firstDay, end_date: lastDay };
-    } else if (dateRange === 'Custom Range') {
-      if (!customStart || !customEnd) return; 
-      params = { start_date: customStart, end_date: customEnd };
+    try {
+      const dateParams = buildDateRangeParams(dateRange, customStart, customEnd) || {};
+      const res = await downloadBusinessReport({
+        type: 'Profit & Loss',
+        format: 'pdf',
+        ...dateParams,
+      });
+
+      const contentDisposition = res.headers?.['content-disposition'];
+      let filename = 'Profit_Loss.pdf';
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="(.+)"/);
+        if (match && match.length === 2) {
+          filename = match[1];
+        }
+      }
+
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setError('Failed to download Profit & Loss PDF. Please try again.');
+    } finally {
+      setDownloading(false);
     }
+  };
 
-    getBusinessDashboard(params)
-      .then(res => setData(res.data))
-      .catch(() => setError("Unable to load profit & loss summary. Please try again."))
-      .finally(() => setLoading(false));
-  }, [dateRange, customStart, customEnd]);
+  const salesValue = data ? Number(data.financials?.sales_value || 0) : 0;
+  const soldQty = data ? Number(data.quantities?.sold || 0) : 0;
+  const avgPurchaseRate = data ? Number(data.rates?.avg_purchase_rate || 0) : 0;
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
-
-  if (error) {
-    return <div className="page-content"><div className="alert alert-error">{error}</div></div>;
-  }
-
-  // Edge cases flags
-  const salesValue = data ? Number(data.financials.sales_value) : 0;
-  const soldQty = data ? Number(data.quantities.sold) : 0;
-  const avgPurchaseRate = data ? Number(data.rates.avg_purchase_rate) : 0;
-  
   const hasNoSales = !loading && data && salesValue === 0 && soldQty === 0;
   const missingPurchaseData = !loading && data && salesValue > 0 && avgPurchaseRate === 0;
-  
-  const netProfit = data ? Number(data.financials.net_profit) : 0;
+
+  const netProfit = data ? Number(data.financials?.net_profit || 0) : 0;
   const isLoss = netProfit < 0;
+  const expenseEntries = Object.entries(data?.summaries?.expense_breakdown || {});
 
   return (
-    <div className="page-content" style={{ maxWidth: '1000px', margin: '0 auto' }}>
-      <PageHeader 
-        title="Profit & Loss"
-        description={<>
-          <span style={{ color: 'var(--color-primary)', fontWeight: 600, display: 'block', marginBottom: '4px' }}>{activeDateString}</span>
-          See how much you sold, what it cost, what you spent, and your estimated profit.
-        </>}
-        action={
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <select className="form-input" value={dateRange} onChange={e => setDateRange(e.target.value)} style={{ width: 'auto' }}>
-              <option>All Time</option>
-              <option>Today</option>
-              <option>This Week</option>
-              <option>This Month</option>
-              <option>Last Month</option>
-              <option>This Quarter</option>
-              <option>This Year</option>
-              <option>Custom Range</option>
-            </select>
-            {dateRange === 'Custom Range' && (
-              <>
-                <input type="date" className="form-input" value={customStart} onChange={e => setCustomStart(e.target.value)} />
-                <span>to</span>
-                <input type="date" className="form-input" value={customEnd} onChange={e => setCustomEnd(e.target.value)} />
-              </>
-            )}
-            <button className="btn btn-secondary">Download PDF</button>
-          </div>
-        }
-      />
+    <div className="page-content pl-page">
+      {/* Page Heading (no subtitle) */}
+      <div className="pl-header-row">
+        <div className="pl-heading-icon-box" aria-hidden="true">
+          <BarChart2 size={19} strokeWidth={2} />
+        </div>
+        <h1 className="pl-title">Profit & Loss</h1>
+      </div>
 
+      {/* Period Selector & Download PDF Row */}
+      <div className="pl-controls-row">
+        <label className="pl-period-picker" title="Select time period">
+          <Calendar size={17} className="pl-period-icon" aria-hidden="true" />
+          <span className="pl-period-label">{dateRange}</span>
+          <ChevronDown size={16} className="pl-period-chevron" aria-hidden="true" />
+          <select
+            id="pl-period-select"
+            aria-label="Select time period"
+            className="pl-period-select"
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value)}
+          >
+            {DATE_RANGE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button
+          type="button"
+          id="pl-download-pdf"
+          className="pl-download-btn"
+          onClick={handleDownloadPdf}
+          disabled={downloading}
+        >
+          <Download size={16} strokeWidth={2} />
+          <span>{downloading ? 'Downloading…' : 'Download PDF'}</span>
+        </button>
+      </div>
+
+      {/* Custom Date Range Inputs */}
+      {dateRange === 'Custom Range' && (
+        <div className="pl-custom-dates">
+          <div className="pl-date-field">
+            <label className="pl-date-label" htmlFor="pl-date-from">From</label>
+            <input
+              id="pl-date-from"
+              type="date"
+              className="pl-date-input"
+              value={customStart}
+              onChange={(e) => setCustomStart(e.target.value)}
+            />
+          </div>
+          <div className="pl-date-field">
+            <label className="pl-date-label" htmlFor="pl-date-to">To</label>
+            <input
+              id="pl-date-to"
+              type="date"
+              className="pl-date-input"
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Error Alert */}
+      {error && (
+        <div className="alert alert-error pl-alert">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Loading */}
       {loading ? (
-        <div className="loading-state"><div className="spinner" style={{ margin: '0 auto var(--space-3)' }} /> Loading financial data...</div>
+        <div className="pl-loading">
+          <div className="spinner" />
+          <span>Loading financial data…</span>
+        </div>
       ) : hasNoSales ? (
-        <EmptyState
-          icon={<DollarSign size={48} />}
-          title="NO SALES RECORDED"
-          message="There are no sales recorded for this period, so profit cannot be estimated yet."
-        />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          
-          {/* 1. TOP SUMMARY CARDS */}
-          <div className="card-grid">
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                <TrendingUp size={18} color="var(--color-primary)" />
-                <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>SALES REVENUE</span>
+        /* Minimal Empty State directly on page background */
+        <div className="pl-empty">
+          <DollarSign className="pl-empty-icon" size={50} strokeWidth={2.2} aria-hidden="true" />
+          <h2 className="pl-empty-title">No Sales Recorded</h2>
+        </div>
+      ) : data && (
+        /* Populated Profit & Loss Data */
+        <div className="pl-content">
+          {/* 1. Top Summary Cards */}
+          <div className="pl-summary-grid">
+            <div className="pl-card">
+              <div className="pl-card-head">
+                <TrendingUp size={17} color="#3dd1b4" />
+                <span className="pl-card-label">Sales Revenue</span>
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1 }}>{formatCurrency(data.financials.sales_value)}</div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--color-text-faint)', marginTop: '0.5rem' }}>{Number(data.quantities.sold).toLocaleString()} MT coal sold</div>
+              <div className="pl-metric-value">
+                {formatCurrency(data.financials.sales_value)}
+              </div>
+              <div className="pl-metric-sub">
+                {soldQty.toLocaleString('en-IN')} MT coal sold
+              </div>
             </div>
-            
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                <TrendingDown size={18} color="var(--color-warning)" />
-                <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>COAL COST</span>
+
+            <div className="pl-card">
+              <div className="pl-card-head">
+                <TrendingDown size={17} color="#d7a348" />
+                <span className="pl-card-label">Coal Cost</span>
               </div>
               {missingPurchaseData ? (
-                <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-warning)' }}>Data Unavailable</div>
+                <div className="pl-metric-value pl-metric-value--warn">Data Unavailable</div>
               ) : (
                 <>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1 }}>{formatCurrency(data.financials.estimated_cogs)}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-text-faint)', marginTop: '0.5rem' }}>Estimated purchase value</div>
+                  <div className="pl-metric-value">
+                    {formatCurrency(data.financials.estimated_cogs)}
+                  </div>
+                  <div className="pl-metric-sub">Estimated purchase value</div>
                 </>
               )}
             </div>
 
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                <DollarSign size={18} color="var(--color-danger)" />
-                <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>OTHER EXPENSES</span>
+            <div className="pl-card">
+              <div className="pl-card-head">
+                <DollarSign size={17} color="#f87171" />
+                <span className="pl-card-label">Other Expenses</span>
               </div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1 }}>{formatCurrency(data.financials.operating_expenses)}</div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--color-text-faint)', marginTop: '0.5rem' }}>Operational costs this period</div>
+              <div className="pl-metric-value">
+                {formatCurrency(data.financials.operating_expenses)}
+              </div>
+              <div className="pl-metric-sub">Operational costs this period</div>
             </div>
 
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                {isLoss ? <TrendingDown size={18} color="var(--color-danger)" /> : <TrendingUp size={18} color="var(--color-primary)" />}
-                <span style={{ color: 'var(--color-text-muted)', letterSpacing: '0.05em' }}>
-                  {isLoss ? 'ESTIMATED LOSS' : 'ESTIMATED PROFIT'}
+            <div className="pl-card">
+              <div className="pl-card-head">
+                {isLoss ? (
+                  <TrendingDown size={17} color="#f87171" />
+                ) : (
+                  <TrendingUp size={17} color="#3dd1b4" />
+                )}
+                <span className="pl-card-label">
+                  {isLoss ? 'Estimated Loss' : 'Estimated Profit'}
                 </span>
               </div>
               {missingPurchaseData ? (
-                <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-warning)' }}>Data Unavailable</div>
+                <div className="pl-metric-value pl-metric-value--warn">Data Unavailable</div>
               ) : (
                 <>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: isLoss ? 'var(--color-danger)' : 'var(--color-primary)', lineHeight: 1.1 }}>
+                  <div
+                    className={`pl-metric-value ${
+                      isLoss ? 'pl-metric-value--loss' : 'pl-metric-value--profit'
+                    }`}
+                  >
                     {isLoss ? `- ${formatCurrency(Math.abs(netProfit))}` : formatCurrency(netProfit)}
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: isLoss ? 'var(--color-danger)' : 'var(--color-primary)', marginTop: '0.5rem', opacity: 0.8 }}>Approximate net earnings</div>
+                  <div
+                    className={`pl-metric-sub ${
+                      isLoss ? 'pl-metric-sub--loss' : 'pl-metric-sub--profit'
+                    }`}
+                  >
+                    Approximate net earnings
+                  </div>
                 </>
               )}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: '2rem', alignItems: 'start' }}>
-            
-            {/* 2. VISUAL CALCULATION FLOW */}
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.5rem' }}>
-                <TrendingUp size={18} color="var(--color-primary)" />
-                <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>PROFIT CALCULATION</span>
+          {/* 2. Profit Calculation & Summaries */}
+          <div className="pl-details-grid">
+            <div className="pl-card">
+              <div className="pl-card-head">
+                <TrendingUp size={17} color="#3dd1b4" />
+                <span className="pl-card-label">Profit Calculation</span>
               </div>
-              
+
               {missingPurchaseData ? (
                 <div className="alert alert-warning">
-                  <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>ESTIMATED COAL COST</div>
-                  <div>Purchase cost information is not available for all sold coal.</div>
-                  <div style={{ marginTop: '1rem', fontWeight: 600 }}>Profit estimate unavailable</div>
+                  <div>
+                    <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>ESTIMATED COAL COST</div>
+                    <div>Purchase cost information is not available for all sold coal.</div>
+                    <div style={{ marginTop: '0.75rem', fontWeight: 600 }}>Profit estimate unavailable</div>
+                  </div>
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1.05rem', color: 'var(--color-text-muted)' }}>Revenue from Sales</span>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text)' }}>{formatCurrency(data.financials.sales_value)}</span>
-                  </div>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1.05rem', color: 'var(--color-text-muted)' }}>Estimated Coal Cost</span>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>− {formatCurrency(data.financials.estimated_cogs)}</span>
-                  </div>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1.25rem', marginTop: '0.25rem' }}>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text)' }}>Gross Profit</span>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text)' }}>{formatCurrency(data.financials.gross_profit)}</span>
+                <div className="pl-flow-list">
+                  <div className="pl-flow-row">
+                    <span>Revenue from Sales</span>
+                    <span className="pl-flow-val">{formatCurrency(data.financials.sales_value)}</span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1.05rem', color: 'var(--color-text-muted)' }}>Operating Expenses</span>
-                    <span style={{ fontSize: '1.05rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>− {formatCurrency(data.financials.operating_expenses)}</span>
+                  <div className="pl-flow-row">
+                    <span>Estimated Coal Cost</span>
+                    <span className="pl-flow-val">− {formatCurrency(data.financials.estimated_cogs)}</span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1.25rem', marginTop: '0.25rem' }}>
-                    <span style={{ fontSize: '1.15rem', fontWeight: 700, color: isLoss ? 'var(--color-danger)' : 'var(--color-primary)' }}>
+                  <div className="pl-flow-row pl-flow-row--divider">
+                    <span>Gross Profit</span>
+                    <span className="pl-flow-val">{formatCurrency(data.financials.gross_profit)}</span>
+                  </div>
+
+                  <div className="pl-flow-row">
+                    <span>Operating Expenses</span>
+                    <span className="pl-flow-val">− {formatCurrency(data.financials.operating_expenses)}</span>
+                  </div>
+
+                  <div className="pl-flow-row pl-flow-row--net">
+                    <span className={isLoss ? 'pl-card-label--danger' : 'pl-card-label--teal'}>
                       {isLoss ? 'ESTIMATED LOSS' : 'NET PROFIT'}
                     </span>
-                    <span style={{ fontSize: '1.25rem', fontWeight: 700, color: isLoss ? 'var(--color-danger)' : 'var(--color-primary)' }}>
+                    <span className={isLoss ? 'pl-metric-value--loss' : 'pl-metric-value--profit'}>
                       {isLoss ? `- ${formatCurrency(Math.abs(netProfit))}` : formatCurrency(netProfit)}
                     </span>
                   </div>
 
-                  <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', backgroundColor: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: 500, letterSpacing: '0.05em' }}>PROFIT MARGIN</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-primary)' }}>{data.financials.net_margin}%</div>
+                  <div className="pl-margin-pill">
+                    <span className="pl-margin-label">PROFIT MARGIN</span>
+                    <span className="pl-margin-value">{data.financials.net_margin}%</span>
                   </div>
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-              {/* 3. BUSINESS SUMMARY */}
-              <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                  <Info size={18} color="var(--color-primary)" />
-                  <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>PERIOD AT A GLANCE</span>
+            <div className="pl-details-col">
+              <div className="pl-card">
+                <div className="pl-card-head">
+                  <Info size={17} color="#3dd1b4" />
+                  <span className="pl-card-label">Period at a Glance</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '1.05rem', lineHeight: '1.6', color: 'var(--color-text-muted)' }}>
-                  <div>You sold <strong style={{ color: 'var(--color-text)' }}>{Number(data.quantities.sold).toLocaleString()} MT</strong> of coal.</div>
-                  <div>Sales brought in <strong style={{ color: 'var(--color-text)' }}>{formatCurrency(data.financials.sales_value)}</strong>.</div>
+                <div className="pl-glance-list">
+                  <div>
+                    You sold <strong>{soldQty.toLocaleString('en-IN')} MT</strong> of coal.
+                  </div>
+                  <div>
+                    Sales brought in <strong>{formatCurrency(data.financials.sales_value)}</strong>.
+                  </div>
                   {!missingPurchaseData && (
-                    <div>The estimated coal cost was <strong style={{ color: 'var(--color-text)' }}>{formatCurrency(data.financials.estimated_cogs)}</strong>.</div>
+                    <div>
+                      The estimated coal cost was{' '}
+                      <strong>{formatCurrency(data.financials.estimated_cogs)}</strong>.
+                    </div>
                   )}
-                  <div>You spent <strong style={{ color: 'var(--color-text)' }}>{formatCurrency(data.financials.operating_expenses)}</strong> on business expenses.</div>
+                  <div>
+                    You spent <strong>{formatCurrency(data.financials.operating_expenses)}</strong> on
+                    business expenses.
+                  </div>
                   {!missingPurchaseData && (
-                    <div style={{ marginTop: '0.5rem', fontWeight: 600, color: isLoss ? 'var(--color-danger)' : 'var(--color-success)' }}>
-                      You {isLoss ? 'made an estimated loss of' : 'earned an estimated profit of'} {formatCurrency(Math.abs(netProfit))}.
+                    <div
+                      style={{ marginTop: 4, fontWeight: 600 }}
+                      className={isLoss ? 'pl-metric-value--loss' : 'pl-metric-value--profit'}
+                    >
+                      You {isLoss ? 'made an estimated loss of' : 'earned an estimated profit of'}{' '}
+                      {formatCurrency(Math.abs(netProfit))}.
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* 4. EXPENSE BREAKDOWN */}
-              <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: 'none', paddingBottom: '0', marginBottom: '1.25rem' }}>
-                  <DollarSign size={18} color="#f97316" />
-                  <span style={{ color: 'var(--color-text)', letterSpacing: '0.05em' }}>EXPENSE BREAKDOWN</span>
+              <div className="pl-card">
+                <div className="pl-card-head">
+                  <DollarSign size={17} color="#d7a348" />
+                  <span className="pl-card-label">Expense Breakdown</span>
                 </div>
-                
-                {Object.keys(data.summaries.expense_breakdown).length === 0 ? (
-                  <div style={{ color: 'var(--color-text-faint)' }}>No business expenses recorded for this period.</div>
+
+                {expenseEntries.length === 0 ? (
+                  <div className="pl-metric-sub">
+                    No business expenses recorded for this period.
+                  </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {Object.entries(data.summaries.expense_breakdown).map(([category, amount]) => (
-                      <div key={category} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-text)' }}>
-                        <span style={{ fontSize: '1rem' }}>{category}</span>
-                        <span style={{ fontSize: '1rem', fontWeight: 600 }}>{formatCurrency(amount)}</span>
+                  <div className="pl-flow-list">
+                    {expenseEntries.map(([category, amount]) => (
+                      <div key={category} className="pl-flow-row">
+                        <span>{category}</span>
+                        <span className="pl-flow-val">{formatCurrency(amount)}</span>
                       </div>
                     ))}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem', marginTop: '0.25rem' }}>
-                      <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text)' }}>Total:</span>
-                      <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text)' }}>{formatCurrency(data.financials.operating_expenses)}</span>
+                    <div className="pl-flow-row pl-flow-row--divider">
+                      <span>Total</span>
+                      <span className="pl-flow-val">
+                        {formatCurrency(data.financials.operating_expenses)}
+                      </span>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* 5. COAL MOVEMENT */}
-              <div className="card" style={{ padding: '1.5rem', backgroundColor: 'var(--color-bg-subtle)' }}>
-                <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '1rem', textTransform: 'uppercase' }}>Coal Movement</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1rem' }}>Purchased:</span>
-                    <span style={{ fontSize: '1rem', fontWeight: 600 }}>{Number(data.quantities.purchased).toLocaleString()} MT</span>
+              <div className="pl-card">
+                <div className="pl-card-head">
+                  <BarChart2 size={17} color="#3dd1b4" />
+                  <span className="pl-card-label">Coal Movement</span>
+                </div>
+                <div className="pl-flow-list">
+                  <div className="pl-flow-row">
+                    <span>Purchased</span>
+                    <span className="pl-flow-val">
+                      {Number(data.quantities.purchased).toLocaleString('en-IN')} MT
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1rem' }}>Sold:</span>
-                    <span style={{ fontSize: '1rem', fontWeight: 600 }}>{Number(data.quantities.sold).toLocaleString()} MT</span>
+                  <div className="pl-flow-row">
+                    <span>Sold</span>
+                    <span className="pl-flow-val">{soldQty.toLocaleString('en-IN')} MT</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem', marginTop: '0.25rem' }}>
-                    <span style={{ fontSize: '1rem', fontWeight: 600 }}>Current stock:</span>
-                    <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-primary)' }}>{Number(data.quantities.current_stock).toLocaleString()} MT</span>
+                  <div className="pl-flow-row pl-flow-row--divider">
+                    <span>Current stock</span>
+                    <span className="pl-card-label--teal" style={{ fontWeight: 700 }}>
+                      {Number(data.quantities.current_stock).toLocaleString('en-IN')} MT
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 6. EXPLANATION ACCORDION */}
+          {/* 3. Explanation Accordion */}
           {!missingPurchaseData && (
-            <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-              <button 
-                onClick={() => setShowExplanation(!showExplanation)}
-                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+            <div className="pl-card pl-card--accordion">
+              <button
+                type="button"
+                className="pl-accordion-btn"
+                onClick={() => setShowExplanation((prev) => !prev)}
+                aria-expanded={showExplanation}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)', fontWeight: 600 }}>
-                  <Info size={18} />
+                <span className="pl-accordion-title">
+                  <Info size={17} />
                   <span>How was this calculated?</span>
-                </div>
-                {showExplanation ? <ChevronUp size={20} className="text-muted" /> : <ChevronDown size={20} className="text-muted" />}
+                </span>
+                {showExplanation ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </button>
-              
+
               {showExplanation && (
-                <div style={{ padding: '0 1.5rem 1.5rem 1.5rem', borderTop: '1px solid var(--color-border)', marginTop: '0.5rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.95rem', maxWidth: '600px', margin: '1rem auto 0 auto' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Sales:</span> <span>{formatCurrency(data.financials.sales_value)}</span>
+                <div className="pl-accordion-body">
+                  <div className="pl-flow-list">
+                    <div className="pl-flow-row">
+                      <span>Sales</span>
+                      <span className="pl-flow-val">{formatCurrency(data.financials.sales_value)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Estimated coal cost:</span> <span>{formatCurrency(data.financials.estimated_cogs)}</span>
+                    <div className="pl-flow-row">
+                      <span>Estimated coal cost</span>
+                      <span className="pl-flow-val">{formatCurrency(data.financials.estimated_cogs)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem', marginTop: '0.25rem' }}>
-                      <span>Profit before expenses:</span> <span>{formatCurrency(data.financials.gross_profit)}</span>
+                    <div className="pl-flow-row pl-flow-row--divider">
+                      <span>Profit before expenses</span>
+                      <span className="pl-flow-val">{formatCurrency(data.financials.gross_profit)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
-                      <span>Business expenses:</span> <span>{formatCurrency(data.financials.operating_expenses)}</span>
+                    <div className="pl-flow-row">
+                      <span>Business expenses</span>
+                      <span className="pl-flow-val">{formatCurrency(data.financials.operating_expenses)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem', marginTop: '0.25rem', color: isLoss ? 'var(--color-danger)' : 'var(--color-success)' }}>
-                      <span>Estimated profit:</span> <span>{isLoss ? `- ${formatCurrency(Math.abs(netProfit))}` : formatCurrency(netProfit)}</span>
+                    <div className="pl-flow-row pl-flow-row--net">
+                      <span>Estimated profit</span>
+                      <span className={isLoss ? 'pl-metric-value--loss' : 'pl-metric-value--profit'}>
+                        {isLoss ? `- ${formatCurrency(Math.abs(netProfit))}` : formatCurrency(netProfit)}
+                      </span>
                     </div>
                   </div>
-                  
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-text-faint)', marginTop: '1.5rem', textAlign: 'center', fontStyle: 'italic' }}>
-                    Coal cost is estimated from recorded purchase data and the costing method used by the application. This is a business estimate, not a formal audited accounting statement.
+
+                  <div className="pl-accordion-note">
+                    Coal cost is estimated from recorded purchase data and the costing method used
+                    by the application. This is a business estimate, not a formal audited accounting
+                    statement.
                   </div>
                 </div>
               )}
