@@ -66,6 +66,45 @@ function copyTextFallback(text) {
   document.body.removeChild(textarea);
 }
 
+/**
+ * Reusable structured key/value row with optional copy-to-clipboard action.
+ * Shares consistent alignment across Business Information and Bank Details.
+ */
+function ProfileInfoRow({ row, copiedField, onCopy }) {
+  const Icon = row.icon;
+  const hasValue = Boolean(row.value && String(row.value).trim());
+  const isCopied = copiedField === row.key;
+
+  return (
+    <div className="bp-info-row">
+      <div className="bp-info-label-wrap">
+        <Icon className="bp-info-icon" size={15} aria-hidden="true" />
+        <span className="bp-info-label">{row.label}</span>
+      </div>
+
+      <div className="bp-info-value-cell">
+        <div
+          className={`bp-info-value${row.multiline ? ' bp-info-value--multiline' : ''}${!hasValue ? ' bp-info-value--muted' : ''}`}
+        >
+          {hasValue ? row.value : '—'}
+        </div>
+
+        {row.copyable && hasValue && (
+          <button
+            type="button"
+            className={`bp-copy-btn${isCopied ? ' copied' : ''}`}
+            onClick={() => onCopy(row.key, row.value)}
+            aria-label={isCopied ? `${row.label} copied` : `Copy ${row.label}`}
+            title={isCopied ? 'Copied!' : `Copy ${row.label}`}
+          >
+            {isCopied ? <Check size={14} /> : <Copy size={14} />}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function BusinessProfilePage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [savedProfile, setSavedProfile] = useState(INITIAL_FORM);
@@ -320,45 +359,14 @@ export default function BusinessProfilePage() {
                 </div>
 
                 <div className="bp-info-list">
-                  {businessRows.map((row) => {
-                    const Icon = row.icon;
-                    const hasValue = Boolean(row.value && String(row.value).trim());
-                    const isCopied = copiedField === row.key;
-
-                    return (
-                      <div
-                        key={row.key}
-                        className={`bp-info-row${!row.copyable ? ' bp-info-row--no-copy' : ''}`}
-                      >
-                        <div className="bp-info-label-wrap">
-                          <Icon className="bp-info-icon" size={15} />
-                          <span className="bp-info-label">{row.label}</span>
-                        </div>
-
-                        <div
-                          className={`bp-info-value${row.multiline ? ' bp-info-value--multiline' : ''}${!hasValue ? ' bp-info-value--muted' : ''}`}
-                        >
-                          {hasValue ? row.value : '—'}
-                        </div>
-
-                        {row.copyable && (
-                          hasValue ? (
-                            <button
-                              type="button"
-                              className={`bp-copy-btn${isCopied ? ' copied' : ''}`}
-                              onClick={() => handleCopy(row.key, row.value)}
-                              aria-label={isCopied ? `${row.label} copied` : `Copy ${row.label}`}
-                              title={isCopied ? 'Copied!' : `Copy ${row.label}`}
-                            >
-                              {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                            </button>
-                          ) : (
-                            <span aria-hidden="true" />
-                          )
-                        )}
-                      </div>
-                    );
-                  })}
+                  {businessRows.map((row) => (
+                    <ProfileInfoRow
+                      key={row.key}
+                      row={row}
+                      copiedField={copiedField}
+                      onCopy={handleCopy}
+                    />
+                  ))}
                 </div>
               </div>
             </section>
@@ -374,38 +382,14 @@ export default function BusinessProfilePage() {
 
               <div className="bp-card-body">
                 <div className="bp-info-list">
-                  {bankRows.map((row) => {
-                    const Icon = row.icon;
-                    const hasValue = Boolean(row.value && String(row.value).trim());
-                    const isCopied = copiedField === row.key;
-
-                    return (
-                      <div key={row.key} className="bp-info-row">
-                        <div className="bp-info-label-wrap">
-                          <Icon className="bp-info-icon" size={15} />
-                          <span className="bp-info-label">{row.label}</span>
-                        </div>
-
-                        <div className={`bp-info-value${!hasValue ? ' bp-info-value--muted' : ''}`}>
-                          {hasValue ? row.value : '—'}
-                        </div>
-
-                        {hasValue ? (
-                          <button
-                            type="button"
-                            className={`bp-copy-btn${isCopied ? ' copied' : ''}`}
-                            onClick={() => handleCopy(row.key, row.value)}
-                            aria-label={isCopied ? `${row.label} copied` : `Copy ${row.label}`}
-                            title={isCopied ? 'Copied!' : `Copy ${row.label}`}
-                          >
-                            {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                          </button>
-                        ) : (
-                          <span aria-hidden="true" />
-                        )}
-                      </div>
-                    );
-                  })}
+                  {bankRows.map((row) => (
+                    <ProfileInfoRow
+                      key={row.key}
+                      row={row}
+                      copiedField={copiedField}
+                      onCopy={handleCopy}
+                    />
+                  ))}
                 </div>
               </div>
             </section>
