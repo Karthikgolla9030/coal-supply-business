@@ -1,6 +1,12 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+const isVercelHosted =
+  typeof window !== 'undefined' &&
+  window.location.hostname.endsWith('.vercel.app');
+
+const API_BASE_URL = isVercelHosted
+  ? '/api'
+  : (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api');
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -27,6 +33,18 @@ client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    // Retry once on idempotent GET requests when upstream gateway wakes from hibernation (502/503/504)
+    if (
+      originalRequest &&
+      originalRequest.method?.toLowerCase() === 'get' &&
+      !originalRequest._transientRetry &&
+      [502, 503, 504].includes(error.response?.status)
+    ) {
+      originalRequest._transientRetry = true;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return client(originalRequest);
+    }
 
     // If it's a 401 Unauthorized and not a retry yet, and we have a refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {

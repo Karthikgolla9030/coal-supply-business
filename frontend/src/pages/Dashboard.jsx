@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   ChevronDown,
+  ChevronRight,
+  Clock,
+  TrendingUp,
   ShoppingCart,
   Tag,
   Wallet,
-  FileText,
-  Users,
+  Home,
+  Plus,
+  User,
 } from 'lucide-react';
 import { getBusinessDashboard } from '../api/dashboard';
 import coalHeroImg from '../assets/coal-hero.jpg';
@@ -71,26 +75,27 @@ const buildDateParams = (dateRange, customStart, customEnd) => {
   return {};
 };
 
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat('en-IN', {
+const formatCurrency = (amount) => {
+  const num = Number(amount || 0);
+  const showDecimals = num === 0 || !Number.isInteger(num);
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    minimumFractionDigits: 0,
+    minimumFractionDigits: showDecimals ? 2 : 0,
     maximumFractionDigits: 2,
-  }).format(amount || 0);
+  }).format(num);
+};
 
-function SalesBagIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 5h6l-1 3H10L9 5z" />
-      <path d="M10 8c-3.2 2-4.5 5.4-4.5 8.5 0 1.9 1.6 3.5 3.5 3.5h6c1.9 0 3.5-1.6 3.5-3.5C18.5 13.4 17.2 10 14 8" />
-    </svg>
-  );
-}
+const formatActivityDate = (isoDate) => {
+  if (!isoDate) return '';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return String(isoDate);
+  return parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+};
 
-function CoinsStackIcon() {
+function CoinsStackIcon({ size = 18 }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <ellipse cx="12" cy="7" rx="6.5" ry="2.5" />
       <path d="M5.5 7v5c0 1.38 2.91 2.5 6.5 2.5s6.5-1.12 6.5-2.5V7" />
       <path d="M5.5 12v5c0 1.38 2.91 2.5 6.5 2.5s6.5-1.12 6.5-2.5v-5" />
@@ -100,17 +105,17 @@ function CoinsStackIcon() {
 
 function ProfitBarsIcon({ size = 18 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <line x1="6" y1="19" x2="6" y2="14" />
-      <line x1="12" y1="19" x2="12" y2="9" />
+      <line x1="12" y1="19" x2="12" y2="10" />
       <line x1="18" y1="19" x2="18" y2="5" />
     </svg>
   );
 }
 
-function StockCubeIcon() {
+function StockCubeIcon({ size = 21 }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 2l8.5 4.9v10.2L12 22l-8.5-4.9V6.9z" />
       <path d="M12 22V12" />
       <path d="M12 12L3.5 6.9" />
@@ -119,109 +124,68 @@ function StockCubeIcon() {
   );
 }
 
-function CardWave({ id, color }) {
+function EmptyActivityIcon() {
   return (
-    <svg className="dash-stat-wave" viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14 L140,44 Z"
-        fill={`url(#${id})`}
-      />
-      <path
-        d="M0,44 C28,43 44,33 68,34 C90,35 106,21 124,22 C132,22 137,16 140,14"
-        fill="none"
-        stroke={color}
-        strokeOpacity="0.36"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="8" y="6" width="28" height="32" rx="6" />
+      <line x1="15" y1="15" x2="29" y2="15" />
+      <line x1="15" y1="22" x2="29" y2="22" />
+      <line x1="15" y1="29" x2="23" y2="29" />
     </svg>
   );
 }
 
-const SUMMARY_CARDS = [
+const SUMMARY_METRICS = [
   {
     key: 'sales',
-    label: 'Total Sales',
+    label: 'Sales',
     field: 'sales_value',
-    accentClass: 'dash-stat-icon--sales',
-    waveColor: '#3DD1B4',
-    icon: <SalesBagIcon />,
+    accentClass: 'home-metric-icon--sales',
+    icon: <TrendingUp size={17} strokeWidth={2.2} />,
   },
   {
     key: 'purchase',
-    label: 'Total Purchase',
+    label: 'Purchase',
     field: 'purchase_cost',
-    accentClass: 'dash-stat-icon--purchase',
-    waveColor: '#5D9BF6',
-    icon: <ShoppingCart size={18} strokeWidth={1.9} />,
+    accentClass: 'home-metric-icon--purchase',
+    icon: <ShoppingCart size={17} strokeWidth={2} />,
   },
   {
     key: 'expense',
-    label: 'Total Expense',
+    label: 'Expense',
     field: 'operating_expenses',
-    accentClass: 'dash-stat-icon--expense',
-    waveColor: '#D7A348',
-    icon: <CoinsStackIcon />,
+    accentClass: 'home-metric-icon--expense',
+    icon: <CoinsStackIcon size={17} />,
   },
   {
     key: 'profit',
-    label: 'Net Profit',
+    label: 'Profit',
     field: 'net_profit',
-    accentClass: 'dash-stat-icon--profit',
-    waveColor: '#9A7AF4',
-    icon: <ProfitBarsIcon size={18} />,
+    accentClass: 'home-metric-icon--profit',
+    icon: <ProfitBarsIcon size={17} />,
   },
 ];
 
-const TRANSACTION_ACTIONS = [
-  {
-    label: 'Add Purchase',
-    path: '/purchases/new',
-    variant: 'dash-action-btn--light',
-    icon: <ShoppingCart size={20} strokeWidth={1.8} />,
+const ACTIVITY_META = {
+  SALE: {
+    title: 'Sale Entry Added',
+    badgeClass: 'home-act-icon--sale',
+    routePrefix: '/sales',
+    icon: <Tag size={15} strokeWidth={2} />,
   },
-  {
-    label: 'Add Sale',
-    path: '/sales/new',
-    variant: 'dash-action-btn--dark',
-    icon: <Tag size={20} strokeWidth={1.8} />,
+  PURCHASE: {
+    title: 'Purchase Entry Added',
+    badgeClass: 'home-act-icon--purchase',
+    routePrefix: '/purchases',
+    icon: <ShoppingCart size={15} strokeWidth={2} />,
   },
-  {
-    label: 'Add Expense',
-    path: '/expenses/new',
-    variant: 'dash-action-btn--light',
-    icon: <Wallet size={20} strokeWidth={1.8} />,
+  EXPENSE: {
+    title: 'Expense Entry Added',
+    badgeClass: 'home-act-icon--expense',
+    routePrefix: '/expenses',
+    icon: <Wallet size={15} strokeWidth={2} />,
   },
-];
-
-const QUICK_ACCESS_ITEMS = [
-  {
-    label: 'Invoices',
-    path: '/invoices',
-    icon: <FileText size={22} strokeWidth={1.8} />,
-  },
-  {
-    label: 'Stock',
-    path: '/stock',
-    icon: <StockCubeIcon />,
-  },
-  {
-    label: 'Parties',
-    path: '/customers',
-    icon: <Users size={22} strokeWidth={1.8} />,
-  },
-  {
-    label: 'Reports',
-    path: '/reports',
-    icon: <ProfitBarsIcon size={22} />,
-  },
-];
+};
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -271,55 +235,29 @@ export default function Dashboard() {
 
   const isCustomIncomplete = dateRange === 'Custom Range' && (!customStart || !customEnd);
   const isFetching = loading && !isCustomIncomplete;
-
   const financials = data?.financials || {};
+  const recentActivity = Array.isArray(data?.recent_activity) ? data.recent_activity : [];
+  const isInitialLoading = isFetching && !data;
+
+  const formattedMetrics = SUMMARY_METRICS.map((metric) => ({
+    ...metric,
+    displayValue: isInitialLoading ? '—' : formatCurrency(financials[metric.field]),
+  }));
+  const needsCompactTwoByTwo = formattedMetrics.some((m) => m.displayValue.length > 9);
 
   return (
-    <div className="page-content dash-page">
-      <div className="dash-top-row">
-        <h1 className="dash-title">Dashboard</h1>
-
-        <div className="dash-period-picker">
-          <Calendar size={16} className="dash-period-cal-icon" aria-hidden="true" />
-          <span className="dash-period-label">{dateRange}</span>
-          <ChevronDown size={15} className="dash-period-chevron" aria-hidden="true" />
-          <select
-            className="dash-period-select"
-            aria-label="Filter dashboard period"
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-          >
-            {PERIOD_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {dateRange === 'Custom Range' && (
-        <div className="dash-custom-range">
-          <input
-            type="date"
-            aria-label="Start date"
-            className="form-input dash-custom-date"
-            value={customStart}
-            onChange={(e) => setCustomStart(e.target.value)}
-          />
-          <span className="dash-custom-sep">to</span>
-          <input
-            type="date"
-            aria-label="End date"
-            className="form-input dash-custom-date"
-            value={customEnd}
-            onChange={(e) => setCustomEnd(e.target.value)}
-          />
-        </div>
-      )}
+    <div className="page-content home-page">
+      {/* Hero Banner — original coal & yellow lorry visual preserved cleanly */}
+      <section className="home-hero-card" aria-label="Coal Supply Operations">
+        <img
+          src={coalHeroImg}
+          alt="Coal stockpile and yellow coal transport lorry"
+          className="home-hero-img"
+        />
+      </section>
 
       {error && (
-        <div className="alert alert-error dash-alert" role="alert">
+        <div className="alert alert-error home-alert" role="alert">
           <span>{error}</span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetry}>
             Retry
@@ -327,74 +265,198 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="dash-summary-grid" aria-label="Financial Summary">
-        {SUMMARY_CARDS.map((card) => {
-          const isInitialLoading = isFetching && !data;
-          const displayValue = isInitialLoading ? '—' : formatCurrency(financials[card.field]);
+      {/* Business Summary Card */}
+      <section className="home-surface-card home-summary-card" aria-labelledby="home-summary-heading">
+        <div className="home-card-header">
+          <div className="home-card-title-group">
+            <span className="home-title-icon" aria-hidden="true">
+              <ProfitBarsIcon size={18} />
+            </span>
+            <h1 id="home-summary-heading" className="home-card-title">
+              Business Summary
+            </h1>
+          </div>
 
-          return (
-            <article key={card.key} className="dash-stat-card">
-              <div className={`dash-stat-icon ${card.accentClass}`} aria-hidden="true">
-                {card.icon}
-              </div>
-              <div className="dash-stat-body">
-                <div className="dash-stat-label">{card.label}</div>
-                <div className={`dash-stat-value${isFetching ? ' dash-stat-value--loading' : ''}`}>
-                  {displayValue}
-                </div>
-              </div>
-              <CardWave id={`dash-wave-${card.key}`} color={card.waveColor} />
-            </article>
-          );
-        })}
-      </section>
-
-      <section className="dash-hero-card" aria-label="Coal Supply Operations">
-        <div className="dash-hero-media">
-          <img
-            src={coalHeroImg}
-            alt="Coal stockpile and coal transport truck"
-            className="dash-hero-img"
-          />
+          <div className="home-period-picker">
+            <Calendar size={15} className="home-period-cal-icon" aria-hidden="true" />
+            <span className="home-period-label">{dateRange}</span>
+            <ChevronDown size={14} className="home-period-chevron" aria-hidden="true" />
+            <select
+              className="home-period-select"
+              aria-label="Filter business summary period"
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+            >
+              {PERIOD_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="dash-actions-grid">
-          {TRANSACTION_ACTIONS.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              className={`dash-action-btn ${action.variant}`}
-              onClick={() => navigate(action.path)}
-            >
-              {action.icon}
-              <span>{action.label}</span>
-            </button>
+        {dateRange === 'Custom Range' && (
+          <div className="home-custom-range">
+            <input
+              type="date"
+              aria-label="Start date"
+              className="form-input home-custom-date"
+              value={customStart}
+              onChange={(e) => setCustomStart(e.target.value)}
+            />
+            <span className="home-custom-sep">to</span>
+            <input
+              type="date"
+              aria-label="End date"
+              className="form-input home-custom-date"
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+            />
+          </div>
+        )}
+
+        <div className={`home-metrics-grid${needsCompactTwoByTwo ? ' home-metrics-grid--two-col-mobile' : ''}`}>
+          {formattedMetrics.map((metric) => (
+            <div key={metric.key} className="home-metric-cell">
+              <div className={`home-metric-icon ${metric.accentClass}`} aria-hidden="true">
+                {metric.icon}
+              </div>
+              <div className="home-metric-label">{metric.label}</div>
+              <div className={`home-metric-value${isFetching ? ' home-metric-value--loading' : ''}`}>
+                {metric.displayValue}
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
-      <section className="dash-quick-section" aria-label="Quick Access">
-        <div className="dash-quick-header">
-          <h2 className="dash-quick-title">Quick Access</h2>
-          <div className="dash-quick-divider" aria-hidden="true" />
+      {/* Recent Activity Card */}
+      <section className="home-surface-card home-activity-card" aria-labelledby="home-activity-heading">
+        <div className="home-card-header home-activity-header">
+          <div className="home-card-title-group">
+            <span className="home-title-icon" aria-hidden="true">
+              <Clock size={18} strokeWidth={2} />
+            </span>
+            <h2 id="home-activity-heading" className="home-card-title">
+              Recent Activity
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            className="home-view-all-btn"
+            onClick={() => navigate('/reports')}
+          >
+            <span>View All</span>
+            <ChevronRight size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="dash-quick-grid">
-          {QUICK_ACCESS_ITEMS.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className="dash-quick-card"
-              onClick={() => navigate(item.path)}
-            >
-              <span className="dash-quick-icon" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
+        {isFetching && !data ? (
+          <div className="home-activity-empty" aria-live="polite">
+            <div className="spinner" />
+          </div>
+        ) : recentActivity.length === 0 ? (
+          <div className="home-activity-empty">
+            <div className="home-empty-icon">
+              <EmptyActivityIcon />
+            </div>
+            <div className="home-empty-text">No recent activity yet</div>
+          </div>
+        ) : (
+          <div className="home-activity-list">
+            {recentActivity.slice(0, 5).map((act, index) => {
+              const meta = ACTIVITY_META[act.type] || ACTIVITY_META.EXPENSE;
+              const partyDesc = act.type === 'SALE'
+                ? `to ${act.party}`
+                : act.type === 'PURCHASE'
+                  ? `from ${act.party}`
+                  : act.party;
+
+              return (
+                <button
+                  key={`${act.type}-${act.id}-${index}`}
+                  type="button"
+                  className="home-activity-row"
+                  onClick={() => navigate(`${meta.routePrefix}/${act.id}`)}
+                >
+                  <div className="home-activity-left">
+                    <span className={`home-act-icon ${meta.badgeClass}`} aria-hidden="true">
+                      {meta.icon}
+                    </span>
+                    <div className="home-activity-text">
+                      <span className="home-activity-name">{meta.title}</span>
+                      <span className="home-activity-sub">
+                        {act.quantity ? `${Number(act.quantity).toLocaleString('en-IN')} MT · ` : ''}
+                        {partyDesc}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="home-activity-right">
+                    <span className="home-activity-amount">{formatCurrency(act.amount)}</span>
+                    <span className="home-activity-date">{formatActivityDate(act.date)}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
+
+      {/* Fixed Mobile Bottom Navigation */}
+      <nav className="home-bottom-nav" aria-label="Bottom Navigation">
+        <button
+          type="button"
+          className="home-nav-item home-nav-item--active"
+          aria-current="page"
+          onClick={() => navigate('/')}
+        >
+          <span className="home-nav-active-pill">
+            <Home size={20} strokeWidth={2} aria-hidden="true" />
+            <span>Home</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="home-nav-item"
+          onClick={() => navigate('/stock')}
+        >
+          <StockCubeIcon size={21} />
+          <span>Stock</span>
+        </button>
+
+        <button
+          type="button"
+          className="home-nav-item home-nav-item--center"
+          aria-label="Create Invoice"
+          onClick={() => navigate('/invoices/new')}
+        >
+          <span className="home-nav-fab" aria-hidden="true">
+            <Plus size={22} strokeWidth={2.4} />
+          </span>
+          <span>Invoice</span>
+        </button>
+
+        <button
+          type="button"
+          className="home-nav-item"
+          onClick={() => navigate('/reports')}
+        >
+          <ProfitBarsIcon size={21} />
+          <span>Analytics</span>
+        </button>
+
+        <button
+          type="button"
+          className="home-nav-item"
+          onClick={() => navigate('/business-profile')}
+        >
+          <User size={21} strokeWidth={1.9} aria-hidden="true" />
+          <span>Profile</span>
+        </button>
+      </nav>
     </div>
   );
 }
