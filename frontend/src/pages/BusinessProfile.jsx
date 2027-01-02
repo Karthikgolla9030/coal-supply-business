@@ -413,7 +413,6 @@ export default function BusinessProfilePage() {
                       Business Name <span className="bp-required">*</span>
                     </label>
                     <div className="bp-input-wrap">
-                      <Store className="bp-input-icon" size={15} />
                       <input
                         id="business_name"
                         name="business_name"
@@ -431,7 +430,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="gstin">GSTIN</label>
                     <div className="bp-input-wrap">
-                      <Hash className="bp-input-icon" size={15} />
                       <input
                         id="gstin"
                         name="gstin"
@@ -451,7 +449,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="phone">Phone</label>
                     <div className="bp-input-wrap">
-                      <Phone className="bp-input-icon" size={15} />
                       <input
                         id="phone"
                         name="phone"
@@ -468,7 +465,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="email">Business Email</label>
                     <div className="bp-input-wrap">
-                      <Mail className="bp-input-icon" size={15} />
                       <input
                         id="email"
                         name="email"
@@ -487,7 +483,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field bp-field--full">
                     <label className="bp-label" htmlFor="address">Address</label>
                     <div className="bp-input-wrap">
-                      <MapPin className="bp-input-icon bp-input-icon--top" size={15} />
                       <textarea
                         id="address"
                         name="address"
@@ -504,7 +499,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="state">State</label>
                     <div className="bp-input-wrap">
-                      <MapIcon className="bp-input-icon" size={15} />
                       <select
                         id="state"
                         name="state"
@@ -527,7 +521,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="state_code">State Code</label>
                     <div className="bp-input-wrap">
-                      <Hash className="bp-input-icon" size={15} />
                       <input
                         id="state_code"
                         name="state_code"
@@ -543,7 +536,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="pincode">Pincode</label>
                     <div className="bp-input-wrap">
-                      <MapPin className="bp-input-icon" size={15} />
                       <input
                         id="pincode"
                         name="pincode"
@@ -574,7 +566,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="bank_name">Bank Name</label>
                     <div className="bp-input-wrap">
-                      <CreditCard className="bp-input-icon" size={15} />
                       <input
                         id="bank_name"
                         name="bank_name"
@@ -591,7 +582,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="bank_branch">Branch</label>
                     <div className="bp-input-wrap">
-                      <GitBranch className="bp-input-icon" size={15} />
                       <input
                         id="bank_branch"
                         name="bank_branch"
@@ -608,7 +598,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="bank_account_number">Account Number</label>
                     <div className="bp-input-wrap">
-                      <CreditCard className="bp-input-icon" size={15} />
                       <input
                         id="bank_account_number"
                         name="bank_account_number"
@@ -628,7 +617,6 @@ export default function BusinessProfilePage() {
                   <div className="bp-field">
                     <label className="bp-label" htmlFor="bank_ifsc">IFSC Code</label>
                     <div className="bp-input-wrap">
-                      <QrCode className="bp-input-icon" size={15} />
                       <input
                         id="bank_ifsc"
                         name="bank_ifsc"
@@ -659,7 +647,6 @@ export default function BusinessProfilePage() {
                 <div className="bp-field">
                   <label className="bp-label" htmlFor="terms_and_conditions">Terms & Conditions</label>
                   <div className="bp-input-wrap">
-                    <FileText className="bp-input-icon bp-input-icon--top" size={15} />
                     <textarea
                       id="terms_and_conditions"
                       name="terms_and_conditions"

@@ -1,4 +1,4 @@
-import { Truck, User } from 'lucide-react';
+import { Truck } from 'lucide-react';
 
 /**
  * TransportSection — transport name and vehicle number.
@@ -24,9 +24,6 @@ export default function TransportSection({ data, errors, onChange }) {
             Transporter Name
           </label>
           <div className="invnew-input-wrap">
-            <span className="invnew-input-icon" aria-hidden="true">
-              <User size={16} />
-            </span>
             <input
               id="transport_name"
               name="transport_name"
@@ -45,9 +42,6 @@ export default function TransportSection({ data, errors, onChange }) {
             Vehicle Number
           </label>
           <div className="invnew-input-wrap">
-            <span className="invnew-input-icon" aria-hidden="true">
-              <Truck size={16} />
-            </span>
             <input
               id="vehicle_number"
               name="vehicle_number"

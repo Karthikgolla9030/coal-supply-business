@@ -11,13 +11,8 @@ import {
   Save,
   Edit2,
   ShoppingCart,
-  Calendar,
   FileText,
-  Hash,
   Truck,
-  Layers,
-  IndianRupee,
-  Percent,
   Tag,
 } from 'lucide-react';
 import { usePageHeaderConfig } from '../context/NavigationContext';
@@ -80,7 +75,7 @@ function extractErrors(data) {
   return errors;
 }
 
-function PurchaseIconField({ label, id, required, icon, error, children }) {
+function PurchaseIconField({ label, id, required, error, children }) {
   return (
     <div className="pform-field">
       <label className="pform-label" htmlFor={id}>
@@ -88,9 +83,6 @@ function PurchaseIconField({ label, id, required, icon, error, children }) {
         {required && <span className="required">*</span>}
       </label>
       <div className="pform-input-wrap">
-        <span className="pform-input-icon" aria-hidden="true">
-          {icon}
-        </span>
         {children}
       </div>
       {error && <p className="form-error">{error}</p>}
@@ -391,7 +383,6 @@ export default function PurchaseDetailPage() {
                   label="Purchase Date"
                   id="purchase_date"
                   required
-                  icon={<Calendar size={16} />}
                   error={errors.purchase_date}
                 >
                   <input
@@ -408,7 +399,6 @@ export default function PurchaseDetailPage() {
                 <div className="pform-field">
                   <span className="pform-label">Supplier</span>
                   <div className="pform-fixed-supplier" id="fixed_supplier_display">
-                    <Truck size={16} className="pform-fixed-supplier-icon" aria-hidden="true" />
                     <span className="pform-fixed-supplier-name">
                       {(!isNew && purchase?.supplier_name) ||
                         primarySupplier?.name ||
@@ -423,7 +413,6 @@ export default function PurchaseDetailPage() {
                   <PurchaseIconField
                     label="Purchase Order No."
                     id="purchase_order_no"
-                    icon={<FileText size={16} />}
                     error={errors.purchase_order_no}
                   >
                     <input
@@ -440,7 +429,6 @@ export default function PurchaseDetailPage() {
                   <PurchaseIconField
                     label="Serial No."
                     id="serial_no"
-                    icon={<Hash size={16} />}
                     error={errors.serial_no}
                   >
                     <input
@@ -466,7 +454,6 @@ export default function PurchaseDetailPage() {
                 <PurchaseIconField
                   label="Truck No."
                   id="truck_no"
-                  icon={<Truck size={16} />}
                   error={errors.truck_no}
                 >
                   <input
@@ -484,7 +471,6 @@ export default function PurchaseDetailPage() {
                   label="Coal Quantity (Tons)"
                   id="quantity_tons"
                   required
-                  icon={<Layers size={16} />}
                   error={errors.quantity_tons}
                 >
                   <input
@@ -514,7 +500,6 @@ export default function PurchaseDetailPage() {
                   label="Rate per Ton"
                   id="rate_per_ton"
                   required
-                  icon={<IndianRupee size={16} />}
                   error={errors.rate_per_ton}
                 >
                   <input
@@ -536,7 +521,6 @@ export default function PurchaseDetailPage() {
                   <PurchaseIconField
                     label="GST Rate (%)"
                     id="gst_rate"
-                    icon={<Percent size={16} />}
                     error={errors.gst_rate}
                   >
                     <input
@@ -556,9 +540,6 @@ export default function PurchaseDetailPage() {
                   <div className="pform-field">
                     <label className="pform-label">GST Amount</label>
                     <div className="pform-input-wrap">
-                      <span className="pform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_gst_amount"
                         className={`pform-computed-box${computed.gst_amount === null ? ' pform-computed-box--empty' : ''}`}
@@ -573,9 +554,6 @@ export default function PurchaseDetailPage() {
                   <div className="pform-field">
                     <label className="pform-label">Purchase Amount</label>
                     <div className="pform-input-wrap">
-                      <span className="pform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_purchase_amount"
                         className={`pform-computed-box${computed.purchase_amount === null ? ' pform-computed-box--empty' : ''}`}
@@ -588,9 +566,6 @@ export default function PurchaseDetailPage() {
                   <div className="pform-field">
                     <label className="pform-label">Total Amount</label>
                     <div className="pform-input-wrap">
-                      <span className="pform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_total_amount"
                         className={`pform-computed-box${
@@ -616,9 +591,6 @@ export default function PurchaseDetailPage() {
                 <div className="pform-field">
                   <label className="pform-label" htmlFor="notes">Notes</label>
                   <div className="pform-input-wrap">
-                    <span className="pform-input-icon pform-input-icon--top" aria-hidden="true">
-                      <FileText size={16} />
-                    </span>
                     <textarea
                       id="notes"
                       name="notes"

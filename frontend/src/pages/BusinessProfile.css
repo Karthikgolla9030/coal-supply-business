@@ -472,23 +472,11 @@
   width: 100%;
 }
 
-.bp-input-icon {
-  position: absolute;
-  left: 12px;
-  color: #7b8b93;
-  pointer-events: none;
-  flex-shrink: 0;
-}
-
-.bp-input-icon--top {
-  top: 12px;
-}
-
 .bp-input {
   width: 100%;
   height: 44px !important;
   min-height: 44px !important;
-  padding: 0 12px 0 38px !important;
+  padding: 0 14px !important;
   border-radius: 10px !important;
   background: #0b1114 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -536,7 +524,7 @@
 .bp-textarea {
   width: 100%;
   min-height: 112px;
-  padding: 11px 12px 11px 38px !important;
+  padding: 11px 14px !important;
   border-radius: 10px !important;
   background: #0b1114 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;

@@ -22,9 +22,7 @@ import {
   AlertCircle,
   User,
   CreditCard,
-  Phone,
   MapPin,
-  Code,
   ChevronDown,
   ChevronRight,
   Truck,
@@ -842,7 +840,7 @@ function CustomerOverviewSummary({ customer }) {
   );
 }
 
-function IconField({ label, id, required, icon, error, children }) {
+function IconField({ label, id, required, error, children }) {
   return (
     <div className="cform-field">
       <label className="cform-label" htmlFor={id}>
@@ -850,9 +848,6 @@ function IconField({ label, id, required, icon, error, children }) {
         {required && <span className="required"> *</span>}
       </label>
       <div className="cform-input-wrap">
-        <span className="cform-input-icon" aria-hidden="true">
-          {icon}
-        </span>
         {children}
       </div>
       {error && <p className="form-error">{error}</p>}
@@ -1024,7 +1019,6 @@ function CustomerForm() {
               label="Customer Name"
               id="customer_name"
               required
-              icon={<User size={16} />}
               error={errors.name}
             >
               <input
@@ -1077,9 +1071,6 @@ function CustomerForm() {
                 <div className="cform-gstin-row">
                   <div className="cform-gstin-input-col">
                     <div className="cform-input-wrap">
-                      <span className="cform-input-icon" aria-hidden="true">
-                        <CreditCard size={16} />
-                      </span>
                       <input
                         type="text"
                         id="customer_gstin"
@@ -1113,7 +1104,6 @@ function CustomerForm() {
                 label="Aadhaar Number"
                 id="customer_aadhaar"
                 required
-                icon={<CreditCard size={16} />}
                 error={errors.aadhaar_no}
               >
                 <input
@@ -1134,7 +1124,6 @@ function CustomerForm() {
             <IconField
               label="Phone"
               id="customer_phone"
-              icon={<Phone size={16} />}
               error={errors.phone}
             >
               <input
@@ -1154,9 +1143,6 @@ function CustomerForm() {
                 State
               </label>
               <div className="cform-input-wrap">
-                <span className="cform-input-icon" aria-hidden="true">
-                  <MapPin size={16} />
-                </span>
                 <select
                   id="customer_state"
                   name="state"
@@ -1181,7 +1167,6 @@ function CustomerForm() {
             <IconField
               label="State Code"
               id="customer_state_code"
-              icon={<Code size={16} />}
               error={errors.state_code}
             >
               <input
@@ -1199,9 +1184,6 @@ function CustomerForm() {
                 Address
               </label>
               <div className="cform-input-wrap">
-                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
-                  <MapPin size={16} />
-                </span>
                 <textarea
                   id="customer_address"
                   name="address"

@@ -1,4 +1,4 @@
-import { MapPin, ChevronDown, Percent } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 function fmtINR(amount) {
   if (amount === null || amount === undefined || isNaN(amount)) return '—';
@@ -56,9 +56,6 @@ export default function TaxSummary({ business, customer, taxableAmount, data, er
           <div className="invnew-field">
             <label className="invnew-label">Seller State</label>
             <div className="invnew-input-wrap">
-              <span className="invnew-input-icon" aria-hidden="true">
-                <MapPin size={15} />
-              </span>
               <div className={`invnew-static-box${!bState ? ' invnew-static-box--missing' : ''}`}>
                 <span className="invnew-static-text">
                   {bState ? `${bState}${business?.state_code ? ` (${business.state_code})` : ''}` : 'Missing'}
@@ -73,9 +70,6 @@ export default function TaxSummary({ business, customer, taxableAmount, data, er
           <div className="invnew-field">
             <label className="invnew-label">Customer State</label>
             <div className="invnew-input-wrap">
-              <span className="invnew-input-icon" aria-hidden="true">
-                <MapPin size={15} />
-              </span>
               <div
                 className={`invnew-static-box${
                   !customer
@@ -106,9 +100,6 @@ export default function TaxSummary({ business, customer, taxableAmount, data, er
               GST Rate (%)
             </label>
             <div className="invnew-input-wrap">
-              <span className="invnew-input-icon" aria-hidden="true">
-                <Percent size={15} />
-              </span>
               <input
                 type="number"
                 inputMode="decimal"
@@ -133,9 +124,6 @@ export default function TaxSummary({ business, customer, taxableAmount, data, er
               TCS Rate (%)
             </label>
             <div className="invnew-input-wrap">
-              <span className="invnew-input-icon" aria-hidden="true">
-                <Percent size={15} />
-              </span>
               <input
                 type="number"
                 inputMode="decimal"

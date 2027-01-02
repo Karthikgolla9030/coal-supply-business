@@ -11,13 +11,8 @@ import {
   Trash2,
   Save,
   ExternalLink,
-  Calendar,
-  Tag,
   ChevronDown,
   FileText,
-  IndianRupee,
-  User,
-  Hash,
   Link2,
 } from 'lucide-react';
 import { usePageHeaderConfig } from '../context/NavigationContext';
@@ -284,9 +279,6 @@ export default function ExpenseDetail() {
                   Expense Date <span className="required">*</span>
                 </label>
                 <div className="eform-input-wrap">
-                  <span className="eform-input-icon" aria-hidden="true">
-                    <Calendar size={16} />
-                  </span>
                   <input
                     id="expense_date"
                     type="date"
@@ -303,9 +295,6 @@ export default function ExpenseDetail() {
                   Category <span className="required">*</span>
                 </label>
                 <div className="eform-input-wrap">
-                  <span className="eform-input-icon" aria-hidden="true">
-                    <Tag size={16} />
-                  </span>
                   <select
                     id="expense_category"
                     className="eform-select"
@@ -331,9 +320,6 @@ export default function ExpenseDetail() {
                 Description <span className="required">*</span>
               </label>
               <div className="eform-input-wrap">
-                <span className="eform-input-icon" aria-hidden="true">
-                  <FileText size={16} />
-                </span>
                 <input
                   id="expense_description"
                   type="text"
@@ -352,9 +338,6 @@ export default function ExpenseDetail() {
                   Amount (₹) <span className="required">*</span>
                 </label>
                 <div className="eform-input-wrap">
-                  <span className="eform-input-icon" aria-hidden="true">
-                    <IndianRupee size={16} />
-                  </span>
                   <input
                     id="expense_amount"
                     type="number"
@@ -376,9 +359,6 @@ export default function ExpenseDetail() {
                   Paid To (Optional)
                 </label>
                 <div className="eform-input-wrap">
-                  <span className="eform-input-icon" aria-hidden="true">
-                    <User size={16} />
-                  </span>
                   <input
                     id="expense_paid_to"
                     type="text"
@@ -396,9 +376,6 @@ export default function ExpenseDetail() {
                 Reference No. (Optional)
               </label>
               <div className="eform-input-wrap">
-                <span className="eform-input-icon" aria-hidden="true">
-                  <Hash size={16} />
-                </span>
                 <input
                   id="expense_reference_no"
                   type="text"

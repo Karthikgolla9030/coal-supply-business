@@ -1,4 +1,4 @@
-import { FileText, Hash, Calendar } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 /**
  * InvoiceInfoSection — Invoice number, date, and transaction type.
@@ -24,9 +24,6 @@ export default function InvoiceInfoSection({ data, errors, onChange }) {
             Invoice Number<span className="required">*</span>
           </label>
           <div className="invnew-input-wrap">
-            <span className="invnew-input-icon" aria-hidden="true">
-              <Hash size={16} />
-            </span>
             <input
               id="invoice_number"
               name="invoice_number"
@@ -46,9 +43,6 @@ export default function InvoiceInfoSection({ data, errors, onChange }) {
             Invoice Date<span className="required">*</span>
           </label>
           <div className="invnew-input-wrap">
-            <span className="invnew-input-icon" aria-hidden="true">
-              <Calendar size={16} />
-            </span>
             <input
               id="invoice_date"
               name="invoice_date"

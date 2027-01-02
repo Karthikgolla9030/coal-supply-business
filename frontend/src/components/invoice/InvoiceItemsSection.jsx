@@ -1,4 +1,4 @@
-import { Box, Hash, Layers, ChevronDown, IndianRupee, Plus, X, ShoppingBag } from 'lucide-react';
+import { Box, ChevronDown, Plus, X } from 'lucide-react';
 
 const UNIT_OPTIONS = ['MT', 'KG', 'TON', 'QTL', 'NOS'];
 
@@ -11,15 +11,15 @@ const EMPTY_ITEM = {
 };
 
 /**
- * Format numeric item amount (without duplicate ₹ symbol since input has ₹ icon).
+ * Format item amount with INR prefix.
  */
 function displayAmountValue(qty, rate) {
   const q = parseFloat(qty);
   const r = parseFloat(rate);
   if (!isNaN(q) && !isNaN(r) && q >= 0 && r >= 0) {
-    return (q * r).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return '₹' + (q * r).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  return '0.00';
+  return '₹0.00';
 }
 
 export default function InvoiceItemsSection({ items, errors, onChange, onAdd, onRemove }) {
@@ -75,9 +75,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
                   Product Name<span className="required">*</span>
                 </label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" aria-hidden="true">
-                    <Box size={15} />
-                  </span>
                   <input
                     id={`item_${idx}_product`}
                     type="text"
@@ -97,9 +94,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
                   HSN Code
                 </label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" aria-hidden="true">
-                    <Hash size={15} />
-                  </span>
                   <input
                     id={`item_${idx}_hsn`}
                     type="text"
@@ -117,9 +111,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
                   Unit
                 </label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" aria-hidden="true">
-                    <Layers size={15} />
-                  </span>
                   <select
                     id={`item_${idx}_unit`}
                     className="invnew-select"
@@ -143,9 +134,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
                   Quantity<span className="required">*</span>
                 </label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" aria-hidden="true">
-                    <ShoppingBag size={15} />
-                  </span>
                   <input
                     id={`item_${idx}_qty`}
                     type="number"
@@ -169,9 +157,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
                   Rate (₹)<span className="required">*</span>
                 </label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" aria-hidden="true">
-                    <IndianRupee size={15} />
-                  </span>
                   <input
                     id={`item_${idx}_rate`}
                     type="number"
@@ -193,9 +178,6 @@ export default function InvoiceItemsSection({ items, errors, onChange, onAdd, on
               <div className="invnew-field invnew-field--estimated">
                 <label className="invnew-label">Estimated Amount</label>
                 <div className="invnew-input-wrap">
-                  <span className="invnew-input-icon" style={{ color: '#46dfc2' }} aria-hidden="true">
-                    <IndianRupee size={15} />
-                  </span>
                   <div className="invnew-est-box" id={`item_${idx}_est`}>
                     {displayAmountValue(item.quantity, item.rate)}
                   </div>

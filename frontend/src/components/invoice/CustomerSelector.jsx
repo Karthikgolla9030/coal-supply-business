@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import FormField from '../FormField';
 import { getCustomers, createCustomer, updateCustomer } from '../../api/customers';
 import { INDIAN_STATES, getStateCode } from '../../utils/states';
-import { Plus, X, Search, Users } from 'lucide-react';
+import { Plus, X, Users } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import '../../pages/InvoiceNew.css';
 
@@ -280,9 +280,6 @@ export default function CustomerSelector({
           <div className="invnew-cust-row">
             <div className="invnew-cust-search-col">
               <div className="invnew-input-wrap">
-                <span className="invnew-input-icon" aria-hidden="true">
-                  <Search size={16} />
-                </span>
                 <input
                   id="customer-search-input"
                   type="text"

@@ -13,19 +13,12 @@ import {
   Plus,
   X,
   ShoppingCart,
-  Calendar,
   User,
   ChevronDown,
-  FileText,
-  Hash,
   CreditCard,
+  FileText,
   Truck,
-  Layers,
-  IndianRupee,
-  Percent,
   Tag,
-  Phone,
-  MapPin,
 } from 'lucide-react';
 import { INDIAN_STATES } from '../utils/states';
 import { usePageHeaderConfig } from '../context/NavigationContext';
@@ -90,7 +83,7 @@ function extractErrors(data) {
   return errors;
 }
 
-function SaleIconField({ label, id, required, icon, error, children }) {
+function SaleIconField({ label, id, required, error, children }) {
   return (
     <div className="sform-field">
       <label className="sform-label" htmlFor={id}>
@@ -98,9 +91,6 @@ function SaleIconField({ label, id, required, icon, error, children }) {
         {required && <span className="required">*</span>}
       </label>
       <div className="sform-input-wrap">
-        <span className="sform-input-icon" aria-hidden="true">
-          {icon}
-        </span>
         {children}
       </div>
       {error && <p className="form-error">{error}</p>}
@@ -156,7 +146,6 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
             label="Customer Name"
             id="cust_name"
             required
-            icon={<User size={16} />}
             error={errors.name}
           >
             <input
@@ -174,7 +163,6 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
           <SaleIconField
             label="Phone Number"
             id="cust_phone"
-            icon={<Phone size={16} />}
             error={errors.phone}
           >
             <input
@@ -192,7 +180,6 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
           <SaleIconField
             label="GSTIN (Optional)"
             id="cust_gstin"
-            icon={<FileText size={16} />}
             error={errors.gstin}
           >
             <input
@@ -210,9 +197,6 @@ function AddCustomerModal({ isOpen, onClose, onCreated }) {
           <div className="sform-field">
             <label className="sform-label" htmlFor="cust_state">State</label>
             <div className="sform-input-wrap">
-              <span className="sform-input-icon" aria-hidden="true">
-                <MapPin size={16} />
-              </span>
               <select
                 name="state"
                 id="cust_state"
@@ -555,7 +539,6 @@ export default function SaleDetailPage() {
                   label="Sale Date"
                   id="sale_date"
                   required
-                  icon={<Calendar size={16} />}
                   error={errors.sale_date}
                 >
                   <input
@@ -576,9 +559,6 @@ export default function SaleDetailPage() {
                   <div className="sform-customer-row">
                     <div className="sform-customer-select-col">
                       <div className="sform-input-wrap">
-                        <span className="sform-input-icon" aria-hidden="true">
-                          <User size={16} />
-                        </span>
                         <select
                           name="customer"
                           id="customer"
@@ -617,7 +597,6 @@ export default function SaleDetailPage() {
                   <SaleIconField
                     label="Sale Order No."
                     id="sale_order_no"
-                    icon={<FileText size={16} />}
                     error={errors.sale_order_no}
                   >
                     <input
@@ -634,7 +613,6 @@ export default function SaleDetailPage() {
                   <SaleIconField
                     label="Serial No."
                     id="serial_no"
-                    icon={<Hash size={16} />}
                     error={errors.serial_no}
                   >
                     <input
@@ -654,9 +632,6 @@ export default function SaleDetailPage() {
                     Payment Type (Optional)
                   </label>
                   <div className="sform-input-wrap">
-                    <span className="sform-input-icon" aria-hidden="true">
-                      <CreditCard size={16} />
-                    </span>
                     <select
                       name="payment_type"
                       id="payment_type"
@@ -687,7 +662,6 @@ export default function SaleDetailPage() {
                   <SaleIconField
                     label="Truck No."
                     id="truck_no"
-                    icon={<Truck size={16} />}
                     error={errors.truck_no}
                   >
                     <input
@@ -705,7 +679,6 @@ export default function SaleDetailPage() {
                     label="Coal Quantity (Tons)"
                     id="quantity_tons"
                     required
-                    icon={<Layers size={16} />}
                     error={errors.quantity_tons}
                   >
                     <input
@@ -736,7 +709,6 @@ export default function SaleDetailPage() {
                   label="Rate per Ton"
                   id="rate_per_ton"
                   required
-                  icon={<IndianRupee size={16} />}
                   error={errors.rate_per_ton}
                 >
                   <input
@@ -758,9 +730,6 @@ export default function SaleDetailPage() {
                   <div className="sform-field">
                     <label className="sform-label">Sale Amount</label>
                     <div className="sform-input-wrap">
-                      <span className="sform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_sale_amount"
                         className={`sform-computed-box${computed.sale_amount === null ? ' sform-computed-box--empty' : ''}`}
@@ -773,7 +742,6 @@ export default function SaleDetailPage() {
                   <SaleIconField
                     label="GST Rate (%)"
                     id="gst_rate"
-                    icon={<Percent size={16} />}
                     error={errors.gst_rate}
                   >
                     <input
@@ -795,9 +763,6 @@ export default function SaleDetailPage() {
                   <div className="sform-field">
                     <label className="sform-label">GST Amount</label>
                     <div className="sform-input-wrap">
-                      <span className="sform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_gst_amount"
                         className={`sform-computed-box${computed.gst_amount === null ? ' sform-computed-box--empty' : ''}`}
@@ -810,7 +775,6 @@ export default function SaleDetailPage() {
                   <SaleIconField
                     label="TCS Rate (%)"
                     id="tcs_rate"
-                    icon={<Percent size={16} />}
                     error={errors.tcs_rate}
                   >
                     <input
@@ -832,9 +796,6 @@ export default function SaleDetailPage() {
                   <div className="sform-field">
                     <label className="sform-label">TCS Amount</label>
                     <div className="sform-input-wrap">
-                      <span className="sform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_tcs_amount"
                         className={`sform-computed-box${computed.tcs_amount === null ? ' sform-computed-box--empty' : ''}`}
@@ -847,9 +808,6 @@ export default function SaleDetailPage() {
                   <div className="sform-field">
                     <label className="sform-label">Total Amount</label>
                     <div className="sform-input-wrap">
-                      <span className="sform-input-icon" aria-hidden="true">
-                        <IndianRupee size={16} />
-                      </span>
                       <div
                         id="computed_total_amount"
                         className={`sform-computed-box${
@@ -875,9 +833,6 @@ export default function SaleDetailPage() {
                 <div className="sform-field">
                   <label className="sform-label" htmlFor="notes">Notes</label>
                   <div className="sform-input-wrap">
-                    <span className="sform-input-icon sform-input-icon--top" aria-hidden="true">
-                      <FileText size={16} />
-                    </span>
                     <textarea
                       id="notes"
                       name="notes"
