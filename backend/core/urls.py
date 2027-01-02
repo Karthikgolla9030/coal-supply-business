@@ -53,6 +53,7 @@ customer_sale_summary = CustomerViewSet.as_view({"get": "sale_summary"})
 
 # ── Suppliers ──────────────────────────────────────────────
 supplier_list       = SupplierViewSet.as_view({"get": "list"})
+supplier_primary    = SupplierViewSet.as_view({"get": "primary", "patch": "primary"})
 supplier_create     = SupplierViewSet.as_view({"post": "create_supplier"})
 supplier_detail     = SupplierViewSet.as_view({"get": "retrieve_supplier"})
 supplier_update     = SupplierViewSet.as_view({"patch": "update_supplier"})
@@ -133,6 +134,7 @@ urlpatterns = [
 
     # Suppliers
     path("suppliers/",                      supplier_list,       name="supplier-list"),
+    path("suppliers/primary/",              supplier_primary,    name="supplier-primary"),
     path("suppliers/create/",               supplier_create,     name="supplier-create"),
     path("suppliers/<int:pk>/",             supplier_detail,     name="supplier-detail"),
     path("suppliers/<int:pk>/update/",      supplier_update,     name="supplier-update"),

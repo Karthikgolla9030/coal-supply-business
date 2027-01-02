@@ -323,26 +323,28 @@ export default function PurchasesPage() {
         />
       </div>
 
-      <div className="purch-filters-row">
-        <label className="purch-filter-picker" title="Filter by supplier">
-          <Truck size={16} className="purch-filter-icon" aria-hidden="true" />
-          <span className="purch-filter-label">{selectedSupplierName}</span>
-          <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
-          <select
-            id="purchase-supplier-filter"
-            aria-label="Filter by supplier"
-            value={supplierFilter}
-            onChange={handleSupplierChange}
-            className="purch-filter-select"
-          >
-            <option value="">All Suppliers</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className={`purch-filters-row${suppliers.length <= 1 ? ' purch-filters-row--single' : ''}`}>
+        {suppliers.length > 1 && (
+          <label className="purch-filter-picker" title="Filter by supplier">
+            <Truck size={16} className="purch-filter-icon" aria-hidden="true" />
+            <span className="purch-filter-label">{selectedSupplierName}</span>
+            <ChevronDown size={15} className="purch-filter-chevron" aria-hidden="true" />
+            <select
+              id="purchase-supplier-filter"
+              aria-label="Filter by supplier"
+              value={supplierFilter}
+              onChange={handleSupplierChange}
+              className="purch-filter-select"
+            >
+              <option value="">All Suppliers</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="purch-filter-picker" title="Filter by date range">
           <Calendar size={16} className="purch-filter-icon" aria-hidden="true" />

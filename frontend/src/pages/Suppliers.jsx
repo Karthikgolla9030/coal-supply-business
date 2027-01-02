@@ -1,112 +1,106 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import StatusBadge from '../components/StatusBadge';
-import { getSuppliers } from '../api/suppliers';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  Search,
-  Plus,
+  AlertCircle,
+  Check,
+  CheckCircle,
+  ChevronDown,
+  Copy,
+  Edit2,
+  FileText,
+  Hash,
+  Lock,
+  Map as MapIcon,
   MapPin,
   Phone,
+  Save,
   Truck,
-  Filter,
-  FileText,
-  CreditCard,
 } from 'lucide-react';
-import './Customers.css';
+import {
+  PRIMARY_SUPPLIER_META,
+  getPrimarySupplier,
+  updatePrimarySupplier,
+} from '../api/suppliers';
+import { INDIAN_STATES } from '../utils/states';
+import { usePageHeaderConfig } from '../context/NavigationContext';
+import './Suppliers.css';
 
-function useDebounce(value, delay = 350) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
-
-const parseListResponse = (data) => {
-  if (Array.isArray(data)) {
-    return { items: data, total: data.length };
-  }
-  const items = data?.results || [];
-  return { items, total: data?.count ?? items.length };
+const EMPTY_DETAILS = {
+  gstin: '',
+  phone: '',
+  state: '',
+  address: '',
+  notes: '',
 };
 
+function mapSupplierToForm(data) {
+  return {
+    gstin: data?.gstin || '',
+    phone: data?.phone || '',
+    state: data?.state || '',
+    address: data?.address || '',
+    notes: data?.notes || '',
+  };
+}
+
+function extractErrors(responseData) {
+  if (!responseData || typeof responseData !== 'object') return {};
+  const out = {};
+  for (const [key, val] of Object.entries(responseData)) {
+    out[key] = Array.isArray(val) ? val[0] : val;
+  }
+  return out;
+}
+
+function copyTextFallback(text) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+}
+
 export default function SuppliersPage() {
-  const navigate = useNavigate();
-
-  const [suppliers, setSuppliers] = useState([]);
-  const [count, setCount] = useState(0);
-  const [statusCounts, setStatusCounts] = useState({ all: 0, active: 0, inactive: 0 });
+  const [supplier, setSupplier] = useState(null);
+  const [form, setForm] = useState(EMPTY_DETAILS);
+  const [initialForm, setInitialForm] = useState(EMPTY_DETAILS);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [retryTick, setRetryTick] = useState(0);
-
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
-  const [showFilters, setShowFilters] = useState(true);
-  const [page, setPage] = useState(1);
-
-  const debouncedSearch = useDebounce(search, 350);
-
-  const handleRetry = useCallback(() => {
-    setRetryTick((tick) => tick + 1);
-  }, []);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [alert, setAlert] = useState(null);
+  const [copiedField, setCopiedField] = useState(null);
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-
-    const baseParams = {};
-    if (debouncedSearch) baseParams.search = debouncedSearch;
-
-    const activeFlagFor = (tab) => {
-      if (tab === 'active') return 'true';
-      if (tab === 'inactive') return 'false';
-      return '';
-    };
-
-    const listParams = {
-      ...baseParams,
-      page,
-      is_active: activeFlagFor(statusFilter),
-    };
 
     Promise.resolve()
       .then(() => {
         if (!cancelled) {
           setLoading(true);
-          setError(null);
+          setAlert(null);
         }
-
-        const listReq = getSuppliers(listParams);
-        const allReq =
-          statusFilter === 'all' && page === 1
-            ? listReq
-            : getSuppliers({ ...baseParams, page: 1, is_active: '' });
-        const activeReq =
-          statusFilter === 'active' && page === 1
-            ? listReq
-            : getSuppliers({ ...baseParams, page: 1, is_active: 'true' });
-        const inactiveReq =
-          statusFilter === 'inactive' && page === 1
-            ? listReq
-            : getSuppliers({ ...baseParams, page: 1, is_active: 'false' });
-
-        return Promise.all([listReq, allReq, activeReq, inactiveReq]);
+        return getPrimarySupplier();
       })
-      .then(([listRes, allRes, activeRes, inactiveRes]) => {
+      .then((res) => {
         if (cancelled) return;
-        const main = parseListResponse(listRes.data);
-        setSuppliers(main.items);
-        setCount(main.total);
-        setStatusCounts({
-          all: parseListResponse(allRes.data).total,
-          active: parseListResponse(activeRes.data).total,
-          inactive: parseListResponse(inactiveRes.data).total,
-        });
+        const data = res.data;
+        setSupplier(data);
+        const mapped = mapSupplierToForm(data);
+        setForm(mapped);
+        setInitialForm(mapped);
       })
-      .catch(() => {
-        if (!cancelled) {
-          setError('Failed to load suppliers. Please try again.');
+      .catch((err) => {
+        if (cancelled) return;
+        const detail = err.response?.data?.detail;
+        if (err.response?.status === 400 && detail) {
+          setAlert({ type: 'error', message: detail });
+        } else {
+          setAlert({ type: 'error', message: 'Failed to load supplier profile. Please try again.' });
         }
       })
       .finally(() => {
@@ -115,210 +109,408 @@ export default function SuppliersPage() {
 
     return () => {
       cancelled = true;
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
-  }, [debouncedSearch, statusFilter, page, retryTick]);
+  }, []);
 
-  const handleSearchChange = (e) => {
-    setSearch(e.target.value);
-    setPage(1);
+  const handleExitEdit = useCallback(() => {
+    setForm(initialForm);
+    setErrors({});
+    setAlert(null);
+    setEditing(false);
+    return true;
+  }, [initialForm]);
+
+  const isDirty = useMemo(
+    () => editing && JSON.stringify(form) !== JSON.stringify(initialForm),
+    [editing, form, initialForm]
+  );
+
+  usePageHeaderConfig({
+    title: editing ? 'Edit Supplier Details' : 'Suppliers',
+    fallback: '/',
+    hasUnsavedChanges: isDirty,
+    onBeforeBack: editing ? handleExitEdit : null,
+  });
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    const nextValue = name === 'gstin' ? value.toUpperCase() : value;
+    setForm((prev) => ({ ...prev, [name]: nextValue }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   };
 
-  const handleStatusSelect = (nextFilter) => {
-    setStatusFilter(nextFilter);
-    setPage(1);
+  const handleCopy = async (key, rawValue) => {
+    const text = rawValue ? String(rawValue).trim() : '';
+    if (!text) return;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        copyTextFallback(text);
+      }
+      setCopiedField(key);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedField(null), 1800);
+    } catch {
+      try {
+        copyTextFallback(text);
+        setCopiedField(key);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopiedField(null), 1800);
+      } catch {
+        setAlert({ type: 'error', message: 'Unable to copy to clipboard.' });
+      }
+    }
   };
 
-  const totalPages = Math.max(1, Math.ceil(count / 25));
-  const subtitleCount = loading && count === 0
-    ? 'Loading...'
-    : `${count} ${count === 1 ? 'Supplier' : 'Suppliers'}`;
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setErrors({});
+    setAlert(null);
+    setSaving(true);
+
+    const payload = {
+      gstin: form.gstin.trim().toUpperCase(),
+      phone: form.phone.trim(),
+      state: form.state,
+      address: form.address.trim(),
+      notes: form.notes.trim(),
+    };
+
+    try {
+      const res = await updatePrimarySupplier(payload, supplier?.id);
+      const updated = res.data;
+      setSupplier(updated);
+      const mapped = mapSupplierToForm(updated);
+      setForm(mapped);
+      setInitialForm(mapped);
+      setEditing(false);
+      setAlert({ type: 'success', message: 'Supplier details updated.' });
+    } catch (err) {
+      const errorData = err.response?.data;
+      if (errorData?.detail) {
+        setAlert({ type: 'error', message: errorData.detail });
+      } else if (errorData && typeof errorData === 'object') {
+        setErrors(extractErrors(errorData));
+        setAlert({ type: 'error', message: 'Please check the highlighted fields.' });
+      } else {
+        setAlert({ type: 'error', message: 'Failed to save supplier details.' });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const displayName = supplier?.name || PRIMARY_SUPPLIER_META.name;
+
+  const detailRows = [
+    {
+      key: 'name',
+      label: 'Supplier Name',
+      value: displayName,
+      icon: Truck,
+      fixed: true,
+    },
+    {
+      key: 'gstin',
+      label: 'GSTIN',
+      value: supplier?.gstin || '',
+      icon: Hash,
+      copyable: true,
+    },
+    {
+      key: 'phone',
+      label: 'Contact Number',
+      value: supplier?.phone || '',
+      icon: Phone,
+      isPhone: true,
+      copyable: true,
+    },
+    {
+      key: 'state',
+      label: 'State',
+      value: supplier?.state || '',
+      icon: MapIcon,
+    },
+    {
+      key: 'address',
+      label: 'Address',
+      value: supplier?.address || '',
+      icon: MapPin,
+      multiline: true,
+    },
+    {
+      key: 'notes',
+      label: 'Notes',
+      value: supplier?.notes || '',
+      icon: FileText,
+      multiline: true,
+    },
+  ];
 
   return (
-    <div className="page-content cust-page">
-      <div className="cust-header-row">
-        <p className="cust-subtitle">{subtitleCount}</p>
-
-        <button
-          type="button"
-          className="cust-add-btn"
-          id="add-supplier-btn"
-          onClick={() => navigate('/suppliers/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Add Supplier</span>
-        </button>
-      </div>
-
-      <div className="cust-search-row">
-        <div className="cust-search-wrap">
-          <span className="cust-search-icon" aria-hidden="true">
-            <Search size={16} />
-          </span>
-          <input
-            id="supplier-search"
-            className="cust-search-input"
-            type="text"
-            placeholder="Search by name, GST, phone..."
-            value={search}
-            onChange={handleSearchChange}
-          />
-        </div>
-
-        <button
-          type="button"
-          className={`cust-filter-btn${showFilters ? ' is-open' : ''}`}
-          aria-label="Toggle status filters"
-          aria-expanded={showFilters}
-          onClick={() => setShowFilters((open) => !open)}
-        >
-          <Filter size={17} />
-        </button>
-      </div>
-
-      {showFilters && (
-        <div className="cust-filter-pills" role="tablist" aria-label="Supplier status filter">
-          {[
-            { key: 'all', label: `All (${statusCounts.all})` },
-            { key: 'active', label: `Active (${statusCounts.active})` },
-            { key: 'inactive', label: `Inactive (${statusCounts.inactive})` },
-          ].map((pill) => (
-            <button
-              key={pill.key}
-              type="button"
-              role="tab"
-              aria-selected={statusFilter === pill.key}
-              className={`cust-pill-btn${statusFilter === pill.key ? ' active' : ''}`}
-              onClick={() => handleStatusSelect(pill.key)}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {error && (
-        <div className="alert alert-error" role="alert" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>{error}</span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleRetry}>
-            Retry
-          </button>
-        </div>
-      )}
-
-      {loading && (
-        <div className="loading-state">
-          <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
-          Loading suppliers…
-        </div>
-      )}
-
-      {!loading && !error && suppliers.length === 0 && (
-        <div className="cust-empty">
-          <div className="cust-empty-icon-box" aria-hidden="true">
-            <Truck size={30} strokeWidth={1.8} />
+    <div className="page-content sup-page">
+      {/* Primary SCCL Profile Card */}
+      <section className="sup-profile-card" aria-label="Primary Supplier Profile">
+        <div className="sup-profile-main">
+          <div className="sup-profile-icon-box" aria-hidden="true">
+            <Truck size={22} strokeWidth={1.85} />
           </div>
-          <p className="cust-empty-title">
-            {search ? 'No Suppliers Found' : 'No Suppliers Yet'}
-          </p>
+
+          <div className="sup-profile-text">
+            <h2 className="sup-profile-name">{displayName}</h2>
+            <div className="sup-profile-badges">
+              <span className="sup-code-badge">{PRIMARY_SUPPLIER_META.shortName}</span>
+              <span className="sup-role-pill">{PRIMARY_SUPPLIER_META.roleLabel}</span>
+            </div>
+          </div>
+        </div>
+
+        <span className="sup-status-badge" aria-label="Supplier status: Active">
+          <span className="sup-status-dot" aria-hidden="true" />
+          <span>Active</span>
+        </span>
+      </section>
+
+      {alert && (
+        <div className={`alert alert-${alert.type}`} role="alert">
+          {alert.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+          <span>{alert.message}</span>
         </div>
       )}
 
-      {!loading && !error && suppliers.length > 0 && (
-        <>
-          <div className="cust-cards-grid">
-            {suppliers.map((s) => {
-              const avatarInitial = (s.name || '?').trim().charAt(0).toUpperCase();
+      {/* Supplier Business Details Card */}
+      <section className="sup-details-card" aria-label="Supplier Details">
+        <div className="sup-details-header">
+          <div className="sup-details-heading">
+            <FileText size={16} className="sup-details-heading-icon" aria-hidden="true" />
+            <span>Supplier Details</span>
+          </div>
+
+          {!editing && !loading && supplier && (
+            <button
+              type="button"
+              id="edit-sccl-supplier-btn"
+              className="sup-edit-btn"
+              onClick={() => {
+                setAlert(null);
+                setErrors({});
+                setEditing(true);
+              }}
+            >
+              <Edit2 size={14} aria-hidden="true" />
+              <span>Edit</span>
+            </button>
+          )}
+        </div>
+
+        {loading && !supplier ? (
+          <div className="loading-state" style={{ padding: '32px 12px' }}>
+            <div className="spinner" style={{ margin: '0 auto var(--space-3)' }} />
+            Loading supplier details…
+          </div>
+        ) : editing ? (
+          <form className="sup-form" onSubmit={handleSave} noValidate>
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_name_fixed">Supplier Name</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon" aria-hidden="true">
+                  <Lock size={15} />
+                </span>
+                <input
+                  id="sup_name_fixed"
+                  type="text"
+                  className="sup-input sup-input--fixed"
+                  value={displayName}
+                  readOnly
+                  disabled
+                />
+              </div>
+            </div>
+
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_gstin">GSTIN</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon" aria-hidden="true">
+                  <Hash size={15} />
+                </span>
+                <input
+                  id="sup_gstin"
+                  name="gstin"
+                  type="text"
+                  maxLength={15}
+                  value={form.gstin}
+                  onChange={handleChange}
+                  placeholder="Optional 15-character GSTIN"
+                  className={`sup-input${errors.gstin ? ' error' : ''}`}
+                />
+              </div>
+              {errors.gstin && <p className="form-error">{errors.gstin}</p>}
+            </div>
+
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_phone">Contact Number</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon" aria-hidden="true">
+                  <Phone size={15} />
+                </span>
+                <input
+                  id="sup_phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="Optional contact number"
+                  className={`sup-input${errors.phone ? ' error' : ''}`}
+                />
+              </div>
+              {errors.phone && <p className="form-error">{errors.phone}</p>}
+            </div>
+
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_state">State</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon" aria-hidden="true">
+                  <MapPin size={15} />
+                </span>
+                <select
+                  id="sup_state"
+                  name="state"
+                  value={form.state}
+                  onChange={handleChange}
+                  className={`sup-select${!form.state ? ' sup-select--placeholder' : ''}`}
+                >
+                  <option value="">Select State</option>
+                  {INDIAN_STATES.map((s) => (
+                    <option key={s.code} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="sup-select-chevron" aria-hidden="true">
+                  <ChevronDown size={15} />
+                </span>
+              </div>
+              {errors.state && <p className="form-error">{errors.state}</p>}
+            </div>
+
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_address">Address</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon sup-input-icon--top" aria-hidden="true">
+                  <MapPin size={15} />
+                </span>
+                <textarea
+                  id="sup_address"
+                  name="address"
+                  rows={3}
+                  value={form.address}
+                  onChange={handleChange}
+                  placeholder="Optional registered address"
+                  className="sup-textarea"
+                />
+              </div>
+              {errors.address && <p className="form-error">{errors.address}</p>}
+            </div>
+
+            <div className="sup-field">
+              <label className="sup-label" htmlFor="sup_notes">Notes (Optional)</label>
+              <div className="sup-input-wrap">
+                <span className="sup-input-icon sup-input-icon--top" aria-hidden="true">
+                  <FileText size={15} />
+                </span>
+                <textarea
+                  id="sup_notes"
+                  name="notes"
+                  rows={2}
+                  value={form.notes}
+                  onChange={handleChange}
+                  placeholder="Optional notes"
+                  className="sup-textarea"
+                />
+              </div>
+              {errors.notes && <p className="form-error">{errors.notes}</p>}
+            </div>
+
+            <div className="sup-form-actions">
+              <button
+                type="button"
+                className="sup-btn-cancel"
+                onClick={handleExitEdit}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                id="save-sccl-supplier-btn"
+                className="sup-btn-save"
+                disabled={saving}
+              >
+                {saving ? (
+                  <><span className="spinner" /> Saving…</>
+                ) : (
+                  <><Save size={15} /> Save Details</>
+                )}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="sup-info-list">
+            {detailRows.map((row) => {
+              const Icon = row.icon;
+              const hasValue = Boolean(row.value && String(row.value).trim());
+              const isCopied = copiedField === row.key;
 
               return (
-                <div
-                  key={s.id}
-                  className="cust-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(`/suppliers/${s.id}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate(`/suppliers/${s.id}`);
-                    }
-                  }}
-                >
-                  <div className="cust-avatar" aria-hidden="true">
-                    {avatarInitial}
+                <div className="sup-info-row" key={row.key}>
+                  <div className="sup-info-label-wrap">
+                    <Icon size={15} className="sup-info-icon" aria-hidden="true" />
+                    <span className="sup-info-label">{row.label}</span>
                   </div>
 
-                  <div className="cust-card-content">
-                    <div className="cust-card-top">
-                      <h2 className="cust-card-name">{s.name}</h2>
-                      <StatusBadge isActive={s.is_active} />
-                    </div>
-
-                    {s.gstin && (
-                      <div className="cust-card-id-row">
-                        <FileText size={14} className="cust-card-meta-icon" aria-hidden="true" />
-                        <span className="cust-card-id-text">GSTIN: {s.gstin}</span>
+                  <div className="sup-info-value-cell">
+                    {row.isPhone && hasValue ? (
+                      <div className="sup-info-value">
+                        <a href={`tel:${row.value}`} className="sup-phone-link">
+                          {row.value}
+                        </a>
+                      </div>
+                    ) : (
+                      <div
+                        className={`sup-info-value${row.multiline ? ' sup-info-value--multiline' : ''}${
+                          !hasValue ? ' sup-info-value--muted' : ''
+                        }`}
+                      >
+                        {hasValue ? row.value : '—'}
                       </div>
                     )}
 
-                    {s.aadhaar_no && (
-                      <div className="cust-card-id-row">
-                        <CreditCard size={14} className="cust-card-meta-icon" aria-hidden="true" />
-                        <span className="cust-card-id-text">Aadhaar: {s.aadhaar_no}</span>
-                      </div>
-                    )}
+                    {row.fixed && <span className="sup-fixed-tag">Fixed</span>}
 
-                    {(s.phone || s.state) && (
-                      <div className="cust-card-bottom">
-                        {s.phone ? (
-                          <a
-                            href={`tel:${s.phone}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="cust-card-phone"
-                          >
-                            <Phone size={13} aria-hidden="true" />
-                            <span>{s.phone}</span>
-                          </a>
-                        ) : (
-                          <span />
-                        )}
-
-                        {s.state && (
-                          <span className="cust-card-state">
-                            <MapPin size={13} className="cust-card-meta-icon" aria-hidden="true" />
-                            <span>{s.state}</span>
-                          </span>
-                        )}
-                      </div>
+                    {row.copyable && hasValue && (
+                      <button
+                        type="button"
+                        className={`sup-copy-btn${isCopied ? ' copied' : ''}`}
+                        onClick={() => handleCopy(row.key, row.value)}
+                        aria-label={isCopied ? `${row.label} copied` : `Copy ${row.label}`}
+                        title={isCopied ? 'Copied!' : `Copy ${row.label}`}
+                      >
+                        {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {totalPages > 1 && (
-            <div className="pagination">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                ← Prev
-              </button>
-              <span className="pagination-info">Page {page} of {totalPages}</span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next →
-              </button>
-            </div>
-          )}
-        </>
-      )}
+        )}
+      </section>
     </div>
   );
 }

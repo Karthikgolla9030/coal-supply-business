@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getPurchase,
@@ -6,16 +6,12 @@ import {
   updatePurchase,
   archivePurchase,
 } from '../api/purchases';
-import { getSuppliers, createSupplier } from '../api/suppliers';
+import { PRIMARY_SUPPLIER_META, getPrimarySupplier } from '../api/suppliers';
 import {
   Save,
   Edit2,
-  Plus,
-  X,
   ShoppingCart,
   Calendar,
-  User,
-  ChevronDown,
   FileText,
   Hash,
   Truck,
@@ -23,10 +19,7 @@ import {
   IndianRupee,
   Percent,
   Tag,
-  Phone,
-  MapPin,
 } from 'lucide-react';
-import { INDIAN_STATES } from '../utils/states';
 import { usePageHeaderConfig } from '../context/NavigationContext';
 import './PurchaseForm.css';
 
@@ -105,141 +98,8 @@ function PurchaseIconField({ label, id, required, icon, error, children }) {
   );
 }
 
-function AddSupplierModal({ isOpen, onClose, onCreated }) {
-  const [form, setForm] = useState({ name: '', phone: '', state: '', gstin: '' });
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [alert, setAlert] = useState(null);
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrors({});
-    setAlert(null);
-    createSupplier(form)
-      .then((res) => {
-        onCreated(res.data);
-        onClose();
-        setForm({ name: '', phone: '', state: '', gstin: '' });
-      })
-      .catch((err) => {
-        const errorData = err.response?.data;
-        if (errorData?.detail) setAlert({ type: 'error', message: errorData.detail });
-        else if (errorData) setErrors(extractErrors(errorData));
-        else setAlert({ type: 'error', message: 'Failed to create supplier.' });
-      })
-      .finally(() => setLoading(false));
-  };
-
-  return (
-    <div className="pform-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="add-supplier-modal-title">
-      <div className="pform-modal-card">
-        <div className="pform-modal-header">
-          <h2 id="add-supplier-modal-title" className="pform-modal-title">
-            <Truck size={17} className="pform-section-icon" aria-hidden="true" />
-            <span>Add New Supplier</span>
-          </h2>
-          <button type="button" className="pform-modal-close" aria-label="Close modal" onClick={onClose}>
-            <X size={16} />
-          </button>
-        </div>
-
-        {alert && <div className={`alert alert-${alert.type}`}>{alert.message}</div>}
-
-        <form onSubmit={handleSubmit} className="pform-section">
-          <PurchaseIconField
-            label="Supplier Name"
-            id="sup_name"
-            required
-            icon={<User size={16} />}
-            error={errors.name}
-          >
-            <input
-              type="text"
-              id="sup_name"
-              name="name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. ABC Coal Traders"
-              required
-              className={`pform-input${errors.name ? ' error' : ''}`}
-            />
-          </PurchaseIconField>
-
-          <PurchaseIconField
-            label="Phone Number"
-            id="sup_phone"
-            icon={<Phone size={16} />}
-            error={errors.phone}
-          >
-            <input
-              type="tel"
-              inputMode="tel"
-              id="sup_phone"
-              name="phone"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="e.g. 9876543210"
-              className={`pform-input${errors.phone ? ' error' : ''}`}
-            />
-          </PurchaseIconField>
-
-          <PurchaseIconField
-            label="GSTIN (Optional)"
-            id="sup_gstin"
-            icon={<FileText size={16} />}
-            error={errors.gstin}
-          >
-            <input
-              type="text"
-              id="sup_gstin"
-              name="gstin"
-              value={form.gstin}
-              onChange={(e) => setForm({ ...form, gstin: e.target.value })}
-              placeholder="e.g. 29AAAAA0000A1Z5"
-              maxLength={15}
-              className={`pform-input${errors.gstin ? ' error' : ''}`}
-            />
-          </PurchaseIconField>
-
-          <div className="pform-field">
-            <label className="pform-label" htmlFor="sup_state">State</label>
-            <div className="pform-input-wrap">
-              <span className="pform-input-icon" aria-hidden="true">
-                <MapPin size={16} />
-              </span>
-              <select
-                name="state"
-                id="sup_state"
-                className={`pform-select${!form.state ? ' pform-select--placeholder' : ''}`}
-                value={form.state}
-                onChange={(e) => setForm({ ...form, state: e.target.value })}
-              >
-                <option value="">Select State</option>
-                {INDIAN_STATES.map((s) => (
-                  <option key={s.name} value={s.name}>{s.name}</option>
-                ))}
-              </select>
-              <span className="pform-select-chevron" aria-hidden="true">
-                <ChevronDown size={16} />
-              </span>
-            </div>
-          </div>
-
-          <div className="pform-actions" style={{ marginTop: '6px' }}>
-            <button type="button" className="pform-btn-cancel" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="pform-btn-save" disabled={loading}>
-              {loading ? <><span className="spinner" /> Saving…</> : <><Save size={16} /> Save Supplier</>}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+function createPlaceholder() {
+  return null;
 }
 
 export default function PurchaseDetailPage() {
@@ -252,21 +112,25 @@ export default function PurchaseDetailPage() {
   const [form, setForm] = useState(createEmptyPurchase);
   const [initialForm, setInitialForm] = useState(createEmptyPurchase);
 
-  const [suppliers, setSuppliers] = useState([]);
+  const [primarySupplier, setPrimarySupplier] = useState(createPlaceholder);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState(null);
 
-  const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    getSuppliers({ is_active: 'true', limit: 100 })
+    getPrimarySupplier()
       .then((res) => {
-        if (!cancelled) setSuppliers(res.data.results || res.data || []);
+        if (cancelled || !res?.data) return;
+        setPrimarySupplier(res.data);
+        if (isNew) {
+          setForm((prev) => (prev.supplier ? prev : { ...prev, supplier: res.data.id }));
+          setInitialForm((prev) => (prev.supplier ? prev : { ...prev, supplier: res.data.id }));
+        }
       })
       .catch(console.error);
 
@@ -348,7 +212,7 @@ export default function PurchaseDetailPage() {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     if (isNew) {
       navigate('/purchases');
     } else {
@@ -357,7 +221,7 @@ export default function PurchaseDetailPage() {
       setErrors({});
       setAlert(null);
     }
-  };
+  }, [isNew, navigate, initialForm]);
 
   const headerTitle = isNew
     ? 'Add Purchase'
@@ -375,16 +239,32 @@ export default function PurchaseDetailPage() {
     onBeforeBack: !isNew && editing ? handleCancel : null,
   });
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     setErrors({});
     setAlert(null);
 
     const payload = { ...form };
 
+    if (!payload.supplier && primarySupplier?.id) {
+      payload.supplier = primarySupplier.id;
+    }
+
     if (!payload.supplier) {
-      setErrors((prev) => ({ ...prev, supplier: 'Supplier is required.' }));
-      setAlert({ type: 'error', message: 'Please select a supplier.' });
+      try {
+        const supRes = await getPrimarySupplier();
+        if (supRes?.data?.id) {
+          setPrimarySupplier(supRes.data);
+          payload.supplier = supRes.data.id;
+        }
+      } catch {
+        // Handled by validation error below
+      }
+    }
+
+    if (!payload.supplier) {
+      setErrors((prev) => ({ ...prev, supplier: 'Primary SCCL supplier could not be resolved.' }));
+      setAlert({ type: 'error', message: 'Unable to resolve primary supplier SCCL. Please try again.' });
       return;
     }
 
@@ -526,45 +406,15 @@ export default function PurchaseDetailPage() {
                 </PurchaseIconField>
 
                 <div className="pform-field">
-                  <label className="pform-label" htmlFor="supplier">
-                    Supplier <span className="required">*</span>
-                  </label>
-                  <div className="pform-supplier-row">
-                    <div className="pform-supplier-select-col">
-                      <div className="pform-input-wrap">
-                        <span className="pform-input-icon" aria-hidden="true">
-                          <User size={16} />
-                        </span>
-                        <select
-                          name="supplier"
-                          id="supplier"
-                          className={`pform-select${!form.supplier ? ' pform-select--placeholder' : ''}${errors.supplier ? ' error' : ''}`}
-                          value={form.supplier}
-                          onChange={handleChange}
-                          required
-                        >
-                          <option value="">Select Supplier</option>
-                          {suppliers.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="pform-select-chevron" aria-hidden="true">
-                          <ChevronDown size={16} />
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="pform-supplier-add-btn"
-                      onClick={() => setShowSupplierModal(true)}
-                      title="Add New Supplier"
-                      aria-label="Add New Supplier"
-                    >
-                      <Plus size={18} />
-                    </button>
+                  <span className="pform-label">Supplier</span>
+                  <div className="pform-fixed-supplier" id="fixed_supplier_display">
+                    <Truck size={16} className="pform-fixed-supplier-icon" aria-hidden="true" />
+                    <span className="pform-fixed-supplier-name">
+                      {(!isNew && purchase?.supplier_name) ||
+                        primarySupplier?.name ||
+                        PRIMARY_SUPPLIER_META.name}
+                    </span>
+                    <span className="pform-fixed-supplier-chip">{PRIMARY_SUPPLIER_META.shortName}</span>
                   </div>
                   {errors.supplier && <p className="form-error">{errors.supplier}</p>}
                 </div>
@@ -903,15 +753,6 @@ export default function PurchaseDetailPage() {
           </div>
         </div>
       ) : null}
-
-      <AddSupplierModal
-        isOpen={showSupplierModal}
-        onClose={() => setShowSupplierModal(false)}
-        onCreated={(newSupplier) => {
-          setSuppliers((prev) => [...prev, newSupplier]);
-          setForm((prev) => ({ ...prev, supplier: newSupplier.id }));
-        }}
-      />
     </div>
   );
 }

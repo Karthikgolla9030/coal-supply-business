@@ -141,10 +141,20 @@ export function NavigationProvider({ children }) {
     }
     dirtyRef.current = Boolean(config.hasUnsavedChanges);
     onBeforeBackRef.current = config.onBeforeBack || null;
-    setHeaderOverride({
-      pathname: config.pathname,
-      title: config.title,
-      fallback: config.fallback,
+    setHeaderOverride((prev) => {
+      if (
+        prev &&
+        prev.pathname === config.pathname &&
+        prev.title === config.title &&
+        prev.fallback === config.fallback
+      ) {
+        return prev;
+      }
+      return {
+        pathname: config.pathname,
+        title: config.title,
+        fallback: config.fallback,
+      };
     });
   }, []);
 

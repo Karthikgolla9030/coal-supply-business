@@ -225,17 +225,44 @@
   border-color: #ef4444 !important;
 }
 
-/* ── Supplier Dropdown + Quick Add Button ────────────────────── */
-.pform-supplier-row {
+/* ── Fixed Primary Supplier (SCCL) Display ───────────────────── */
+.pform-fixed-supplier {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: #0e161a;
+  border: 1px solid rgba(61, 209, 180, 0.24);
+  color: #f0f5f6;
 }
 
-.pform-supplier-select-col {
+.pform-fixed-supplier-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.pform-fixed-supplier-name {
   flex: 1;
   min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #eef4f5;
+  overflow-wrap: break-word;
+}
+
+.pform-fixed-supplier-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(61, 209, 180, 0.14);
+  border: 1px solid rgba(61, 209, 180, 0.28);
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .pform-supplier-add-btn {

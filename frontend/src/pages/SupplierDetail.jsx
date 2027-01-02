@@ -1,28 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import FormField from '../components/FormField';
 import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import { INDIAN_STATES } from '../utils/states';
 import {
   getSupplier,
-  createSupplier,
   updateSupplier,
   deactivateSupplier,
   reactivateSupplier,
+  getSupplierPurchaseSummary,
 } from '../api/suppliers';
+import { getPurchases } from '../api/purchases';
 import {
   Save,
   Edit2,
   ShoppingCart,
-  Truck,
-  User,
-  Phone,
-  FileText,
-  CreditCard,
-  MapPin,
-  Store,
-  ChevronDown,
 } from 'lucide-react';
 import { usePageHeaderConfig } from '../context/NavigationContext';
 import './CustomerForm.css';
@@ -31,9 +24,7 @@ const EMPTY_FORM = {
   name: '',
   address: '',
   gstin: '',
-  aadhaar_no: '',
   state: '',
-  pincode: '',
   phone: '',
   notes: '',
 };
@@ -46,9 +37,6 @@ function extractErrors(data) {
   }
   return errors;
 }
-
-import { getPurchases } from '../api/purchases';
-import { getSupplierPurchaseSummary } from '../api/suppliers';
 
 function SupplierPurchaseSummary({ supplierId }) {
   const [summary, setSummary] = useState(null);
@@ -189,281 +177,6 @@ function SupplierPurchaseHistory({ supplierId }) {
   );
 }
 
-function SupplierIconField({ label, id, required, icon, error, children }) {
-  return (
-    <div className="cform-field">
-      <label className="cform-label" htmlFor={id}>
-        {label}
-        {required && <span className="required"> *</span>}
-      </label>
-      <div className="cform-input-wrap">
-        <span className="cform-input-icon" aria-hidden="true">
-          {icon}
-        </span>
-        {children}
-      </div>
-      {error && <p className="form-error">{error}</p>}
-    </div>
-  );
-}
-
-// ── New Supplier Form ─────────────────────────────────────────
-function SupplierForm() {
-  const navigate = useNavigate();
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [alert, setAlert] = useState(null);
-
-  const isDirty = JSON.stringify(form) !== JSON.stringify(EMPTY_FORM);
-  const { clearDirtyNow } = usePageHeaderConfig({
-    title: 'Add Supplier',
-    fallback: '/suppliers',
-    hasUnsavedChanges: isDirty,
-  });
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setErrors({});
-    setAlert(null);
-
-    const payload = {
-      ...form,
-      aadhaar_no: (form.aadhaar_no || '').replace(/\s+/g, ''),
-    };
-
-    setLoading(true);
-    createSupplier(payload)
-      .then((res) => {
-        clearDirtyNow();
-        navigate(`/suppliers/${res.data.id}`, { replace: true });
-      })
-      .catch((err) => {
-        const errorData = err.response?.data;
-        if (errorData?.detail) setAlert({ type: 'error', message: errorData.detail });
-        else if (errorData) setErrors(extractErrors(errorData));
-        else setAlert({ type: 'error', message: 'An unexpected error occurred. Please try again.' });
-      })
-      .finally(() => setLoading(false));
-  };
-
-  return (
-    <div className="page-content cform-page">
-      {alert && (
-        <div className={`alert alert-${alert.type}`} role="alert">
-          {alert.message}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit}>
-        <div className="cform-card">
-          <div className="cform-card-header">
-            <Truck size={18} className="cform-card-header-icon" aria-hidden="true" />
-            <span>Supplier Information</span>
-          </div>
-
-          <div className="cform-fields">
-            <SupplierIconField
-              label="Supplier Name"
-              id="name"
-              required
-              icon={<User size={16} />}
-              error={errors.name}
-            >
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="e.g. ABC Coal Traders"
-                required
-                className={`cform-input${errors.name ? ' error' : ''}`}
-              />
-            </SupplierIconField>
-
-            <SupplierIconField
-              label="Phone Number"
-              id="phone"
-              icon={<Phone size={16} />}
-              error={errors.phone}
-            >
-              <input
-                type="tel"
-                inputMode="tel"
-                id="phone"
-                name="phone"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="e.g. 9876543210"
-                className={`cform-input${errors.phone ? ' error' : ''}`}
-              />
-            </SupplierIconField>
-
-            <SupplierIconField
-              label="GSTIN (Optional)"
-              id="gstin"
-              icon={<FileText size={16} />}
-              error={errors.gstin}
-            >
-              <input
-                type="text"
-                id="gstin"
-                name="gstin"
-                value={form.gstin}
-                onChange={handleChange}
-                placeholder="e.g. 29AAAAA0000A1Z5"
-                maxLength={15}
-                className={`cform-input${errors.gstin ? ' error' : ''}`}
-              />
-            </SupplierIconField>
-
-            <SupplierIconField
-              label="Aadhaar No. (Optional)"
-              id="aadhaar_no"
-              icon={<CreditCard size={16} />}
-              error={errors.aadhaar_no}
-            >
-              <input
-                type="text"
-                inputMode="numeric"
-                id="aadhaar_no"
-                name="aadhaar_no"
-                value={form.aadhaar_no}
-                onChange={handleChange}
-                placeholder="e.g. 1234 5678 9012"
-                maxLength={14}
-                className={`cform-input${errors.aadhaar_no ? ' error' : ''}`}
-              />
-            </SupplierIconField>
-
-            <div className="cform-field">
-              <label className="cform-label" htmlFor="state">
-                State
-              </label>
-              <div className="cform-input-wrap">
-                <span className="cform-input-icon" aria-hidden="true">
-                  <MapPin size={16} />
-                </span>
-                <select
-                  name="state"
-                  id="state"
-                  value={form.state}
-                  onChange={handleChange}
-                  className={`cform-select${!form.state ? ' cform-select--placeholder' : ''}${errors.state ? ' error' : ''}`}
-                >
-                  <option value="">Select State</option>
-                  {INDIAN_STATES.map((s) => (
-                    <option key={s.name} value={s.name}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="cform-select-chevron" aria-hidden="true">
-                  <ChevronDown size={16} />
-                </span>
-              </div>
-              {errors.state && <p className="form-error">{errors.state}</p>}
-            </div>
-
-            <SupplierIconField
-              label="Pincode"
-              id="pincode"
-              icon={<Store size={16} />}
-              error={errors.pincode}
-            >
-              <input
-                type="text"
-                inputMode="numeric"
-                id="pincode"
-                name="pincode"
-                value={form.pincode}
-                onChange={handleChange}
-                placeholder="e.g. 500001"
-                maxLength={10}
-                className={`cform-input${errors.pincode ? ' error' : ''}`}
-              />
-            </SupplierIconField>
-
-            <div className="cform-field">
-              <label className="cform-label" htmlFor="address">
-                Address
-              </label>
-              <div className="cform-input-wrap">
-                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
-                  <MapPin size={16} />
-                </span>
-                <textarea
-                  id="address"
-                  name="address"
-                  value={form.address}
-                  onChange={handleChange}
-                  placeholder="Full address"
-                  className={`cform-textarea${errors.address ? ' error' : ''}`}
-                />
-              </div>
-              {errors.address && <p className="form-error">{errors.address}</p>}
-            </div>
-
-            <div className="cform-field">
-              <label className="cform-label" htmlFor="notes">
-                Notes
-              </label>
-              <div className="cform-input-wrap">
-                <span className="cform-input-icon cform-input-icon--top" aria-hidden="true">
-                  <FileText size={16} />
-                </span>
-                <textarea
-                  id="notes"
-                  name="notes"
-                  value={form.notes}
-                  onChange={handleChange}
-                  placeholder="Additional notes (optional)"
-                  className={`cform-textarea${errors.notes ? ' error' : ''}`}
-                />
-              </div>
-              {errors.notes && <p className="form-error">{errors.notes}</p>}
-            </div>
-          </div>
-        </div>
-
-        <div className="cform-actions">
-          <button
-            type="button"
-            className="cform-btn-cancel"
-            onClick={() => navigate('/suppliers')}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="cform-btn-save"
-            disabled={loading}
-            id="save-supplier-btn"
-          >
-            {loading ? (
-              <><span className="spinner" /> Saving…</>
-            ) : (
-              <><Save size={16} /> Save Supplier</>
-            )}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
 // ── Supplier Detail & Edit Form ───────────────────────────────
 function SupplierDetail({ id }) {
   const location = useLocation();
@@ -493,9 +206,7 @@ function SupplierDetail({ id }) {
           name: res.data.name || '',
           address: res.data.address || '',
           gstin: res.data.gstin || '',
-          aadhaar_no: res.data.aadhaar_no || '',
           state: res.data.state || '',
-          pincode: res.data.pincode || '',
           phone: res.data.phone || '',
           notes: res.data.notes || '',
         };
@@ -596,20 +307,17 @@ function SupplierDetail({ id }) {
               <FormField label="Supplier Name" name="name" id="edit_name" value={form.name} onChange={handleChange} required error={errors.name} />
               <FormField label="Phone Number" name="phone" id="edit_phone" value={form.phone} onChange={handleChange} error={errors.phone} />
               <FormField label="GSTIN (Optional)" name="gstin" id="edit_gstin" value={form.gstin} onChange={handleChange} error={errors.gstin} />
-              <FormField label="Aadhaar No. (Optional)" name="aadhaar_no" id="edit_aadhaar_no" value={form.aadhaar_no} onChange={handleChange} error={errors.aadhaar_no} />
               
               <div className="form-field">
                 <label htmlFor="edit_state">State</label>
                 <select name="state" id="edit_state" className="form-input" value={form.state} onChange={handleChange}>
                   <option value="">Select State</option>
-                  {INDIAN_STATES.map((state) => (
-                    <option key={state} value={state}>{state}</option>
+                  {INDIAN_STATES.map((s) => (
+                    <option key={s.code} value={s.name}>{s.name}</option>
                   ))}
                 </select>
                 {errors.state && <div className="error-msg">{errors.state}</div>}
               </div>
-
-              <FormField label="Pincode" name="pincode" id="edit_pincode" value={form.pincode} onChange={handleChange} error={errors.pincode} />
 
               <div className="form-field span-2">
                 <FormField label="Address" name="address" id="edit_address" as="textarea" value={form.address} onChange={handleChange} error={errors.address} />
@@ -655,12 +363,10 @@ function SupplierDetail({ id }) {
                 <div className="card-title">Supplier Information</div>
                 {[
                   ['Name', supplier.name],
-                  ['Status', <StatusBadge active={supplier.is_active} />],
+                  ['Status', <StatusBadge key="status" isActive={supplier.is_active} />],
                   ['GSTIN', supplier.gstin || 'Not provided'],
-                  ['Aadhaar Number', supplier.aadhaar_no ? `XXXX XXXX ${supplier.aadhaar_no.slice(-4)}` : 'Not provided'],
                   ['Phone', supplier.phone || '—'],
                   ['State', supplier.state || '—'],
-                  ['Pincode', supplier.pincode || '—'],
                   ['Address', supplier.address || '—'],
                   ['Notes', supplier.notes || '—'],
                 ].map(([label, value]) => (
@@ -725,6 +431,6 @@ function SupplierDetail({ id }) {
 // ── Router entry-point ─────────────────────────────────────────
 export default function SupplierDetailPage() {
   const { id } = useParams();
-  if (id === 'new') return <SupplierForm />;
+  if (id === 'new') return <Navigate to="/suppliers" replace />;
   return <SupplierDetail id={id} />;
 }

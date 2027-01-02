@@ -1,0 +1,481 @@
+/* ── COAL INVOICE Single Primary Supplier (SCCL) ────────────── */
+
+.sup-page,
+.sup-page *,
+.sup-page *::before,
+.sup-page *::after {
+  box-sizing: border-box;
+}
+
+.sup-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ── Profile Header Card ─────────────────────────────────────── */
+.sup-profile-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #112224 0%, #0d1519 65%, #0c1215 100%);
+  border: 1px solid rgba(61, 209, 180, 0.2);
+}
+
+.sup-profile-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sup-profile-icon-box {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 12px;
+  background: rgba(61, 209, 180, 0.12);
+  border: 1px solid rgba(61, 209, 180, 0.28);
+  color: #3dd1b4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sup-profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sup-profile-name {
+  margin: 0;
+  font-size: clamp(1rem, 4.1vw, 1.1875rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f3f6f7;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.sup-profile-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.sup-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(61, 209, 180, 0.14);
+  border: 1px solid rgba(61, 209, 180, 0.3);
+  color: #5eead4;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.sup-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #b7c4ca;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.sup-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sup-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #34d399;
+}
+
+/* ── Supplier Details Card ───────────────────────────────────── */
+.sup-details-card {
+  background: linear-gradient(180deg, #11191d 0%, #0d1417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.sup-details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sup-details-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f0f4f5;
+  min-width: 0;
+}
+
+.sup-details-heading-icon {
+  color: #3dd1b4;
+  flex-shrink: 0;
+}
+
+.sup-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: rgba(61, 209, 180, 0.12);
+  border: 1px solid rgba(61, 209, 180, 0.3);
+  color: #5eead4;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sup-edit-btn:hover {
+  background: rgba(61, 209, 180, 0.2);
+  border-color: rgba(61, 209, 180, 0.48);
+}
+
+/* ── View Info Rows ──────────────────────────────────────────── */
+.sup-info-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sup-info-row {
+  display: grid;
+  grid-template-columns: minmax(112px, 38%) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sup-info-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.sup-info-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.sup-info-icon {
+  color: #7c8d95;
+  flex-shrink: 0;
+}
+
+.sup-info-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #8f9ea6;
+  line-height: 1.35;
+}
+
+.sup-info-value-cell {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sup-info-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #f1f5f6;
+  line-height: 1.42;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  min-width: 0;
+  flex: 1;
+}
+
+.sup-info-value--multiline {
+  white-space: pre-line;
+}
+
+.sup-info-value--muted {
+  color: #6b7981;
+  font-weight: 400;
+}
+
+.sup-phone-link {
+  color: #5eead4;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.sup-phone-link:hover {
+  text-decoration: underline;
+}
+
+.sup-fixed-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #8f9ea6;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sup-copy-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: #8f9ea6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.sup-copy-btn:hover,
+.sup-copy-btn.copied {
+  border-color: rgba(61, 209, 180, 0.45);
+  color: #3dd1b4;
+}
+
+/* ── Edit Form Inside Supplier Details ───────────────────────── */
+.sup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 12px;
+}
+
+.sup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sup-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #dce5e8;
+}
+
+.sup-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.sup-input-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8798a0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sup-input-icon--top {
+  top: 14px;
+  transform: none;
+}
+
+.sup-select-chevron {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9aa5ae;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sup-input,
+.sup-select,
+.sup-textarea {
+  width: 100%;
+  background: #0b1114 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: #f2f5f6 !important;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sup-input,
+.sup-select {
+  height: 44px;
+  padding: 0 13px 0 39px;
+}
+
+.sup-select {
+  padding-right: 36px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.sup-select--placeholder {
+  color: #7c8b93 !important;
+}
+
+.sup-input--fixed {
+  background: #0e161a !important;
+  color: #c2cfd5 !important;
+  cursor: not-allowed;
+}
+
+.sup-textarea {
+  min-height: 82px;
+  padding: 12px 13px 12px 39px;
+  resize: vertical;
+}
+
+.sup-input:focus,
+.sup-select:focus,
+.sup-textarea:focus {
+  border-color: rgba(61, 209, 180, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(61, 209, 180, 0.12);
+}
+
+.sup-input--fixed:focus {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none;
+}
+
+.sup-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sup-btn-cancel,
+.sup-btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border-radius: 10px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.sup-btn-cancel {
+  background: #10171b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4ecee;
+}
+
+.sup-btn-cancel:hover {
+  background: #141f24;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.sup-btn-save {
+  background: #7cdbd0;
+  border: 1px solid rgba(124, 219, 208, 0.45);
+  color: #091315;
+}
+
+.sup-btn-save:hover:not(:disabled) {
+  background: #92e4db;
+}
+
+.sup-btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Narrow Screen Refinements (320px - 430px) ─────────────────── */
+@media (max-width: 390px) {
+  .sup-profile-card {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sup-info-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+@media (min-width: 768px) {
+  .sup-page {
+    padding: 20px 24px 44px;
+    gap: 16px;
+  }
+
+  .sup-profile-card,
+  .sup-details-card {
+    padding: 20px;
+  }
+}

@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
 import { getCustomers } from '../api/customers';
+import { clearApiCache } from '../api/client';
 import { Search, Users, Plus, Phone, MapPin, CreditCard, Filter } from 'lucide-react';
 import './Customers.css';
 
@@ -39,8 +40,11 @@ export default function CustomersPage() {
   const [page, setPage] = useState(1);
 
   const debouncedSearch = useDebounce(search, 350);
+  const countsCacheRef = useRef({});
 
   const handleRetry = useCallback(() => {
+    countsCacheRef.current = {};
+    clearApiCache();
     setRetryTick((tick) => tick + 1);
   }, []);
 
@@ -50,6 +54,7 @@ export default function CustomersPage() {
     const baseParams = {};
     if (debouncedSearch) baseParams.search = debouncedSearch;
     if (partyType) baseParams.party_type = partyType;
+    const baseKey = `${debouncedSearch}|${partyType}`;
 
     const activeFlagFor = (tab) => {
       if (tab === 'active') return 'true';
@@ -64,38 +69,60 @@ export default function CustomersPage() {
     };
 
     Promise.resolve()
-      .then(() => {
+      .then(async () => {
         if (!cancelled) {
           setLoading(true);
           setError(null);
         }
 
-        const listReq = getCustomers(listParams);
-        const allReq =
-          statusFilter === 'all' && page === 1
-            ? listReq
-            : getCustomers({ ...baseParams, page: 1, is_active: '' });
-        const activeReq =
-          statusFilter === 'active' && page === 1
-            ? listReq
-            : getCustomers({ ...baseParams, page: 1, is_active: 'true' });
-        const inactiveReq =
-          statusFilter === 'inactive' && page === 1
-            ? listReq
-            : getCustomers({ ...baseParams, page: 1, is_active: 'false' });
+        const listRes = await getCustomers(listParams);
+        if (cancelled) return null;
 
-        return Promise.all([listReq, allReq, activeReq, inactiveReq]);
-      })
-      .then(([listRes, allRes, activeRes, inactiveRes]) => {
-        if (cancelled) return;
         const main = parseListResponse(listRes.data);
         setCustomers(main.items);
         setCount(main.total);
-        setStatusCounts({
+
+        const cachedCounts = countsCacheRef.current[baseKey];
+        if (cachedCounts) {
+          setStatusCounts(cachedCounts);
+          return null;
+        }
+
+        // Single-page All response already contains every customer; derive status counts locally
+        if (statusFilter === 'all' && page === 1 && main.total <= main.items.length) {
+          const activeCount = main.items.filter((item) => item.is_active).length;
+          const computedCounts = {
+            all: main.total,
+            active: activeCount,
+            inactive: Math.max(0, main.total - activeCount),
+          };
+          countsCacheRef.current[baseKey] = computedCounts;
+          setStatusCounts(computedCounts);
+          return null;
+        }
+
+        const [allRes, activeRes, inactiveRes] = await Promise.all([
+          statusFilter === 'all' && page === 1
+            ? Promise.resolve(listRes)
+            : getCustomers({ ...baseParams, page: 1, is_active: '' }),
+          statusFilter === 'active' && page === 1
+            ? Promise.resolve(listRes)
+            : getCustomers({ ...baseParams, page: 1, is_active: 'true' }),
+          statusFilter === 'inactive' && page === 1
+            ? Promise.resolve(listRes)
+            : getCustomers({ ...baseParams, page: 1, is_active: 'false' }),
+        ]);
+
+        if (cancelled) return null;
+
+        const nextCounts = {
           all: parseListResponse(allRes.data).total,
           active: parseListResponse(activeRes.data).total,
           inactive: parseListResponse(inactiveRes.data).total,
-        });
+        };
+        countsCacheRef.current[baseKey] = nextCounts;
+        setStatusCounts(nextCounts);
+        return null;
       })
       .catch(() => {
         if (!cancelled) {

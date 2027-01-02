@@ -205,8 +205,8 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.ScopedRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "100/minute",
-        "user": "1000/minute",
+        "anon": "300/minute",
+        "user": "2000/minute",
         "password_reset": "5/minute",
     },
 }

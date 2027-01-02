@@ -193,6 +193,10 @@
   margin-bottom: 16px;
 }
 
+.purch-filters-row--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .purch-filter-picker {
   position: relative;
   display: flex;

@@ -341,6 +341,8 @@ class SupplierViewSet(viewsets.GenericViewSet):
 
     Routes:
         GET     /api/suppliers/                  — list (active by default)
+        GET     /api/suppliers/primary/          — resolve/retrieve primary SCCL supplier
+        PATCH   /api/suppliers/primary/          — update primary SCCL supplier details
         POST    /api/suppliers/create/           — create
         GET     /api/suppliers/<id>/             — retrieve
         PATCH   /api/suppliers/<id>/update/      — partial update
@@ -348,10 +350,69 @@ class SupplierViewSet(viewsets.GenericViewSet):
         POST    /api/suppliers/<id>/reactivate/  — reactivate
     """
 
+    PRIMARY_SUPPLIER_NAME = "Singareni Collieries Company Limited"
+
     permission_classes = [IsAuthenticated]
     filter_backends = [filters.SearchFilter, DjangoFilterBackend]
     search_fields = ["name", "gstin", "phone", "aadhaar_no"]
     filterset_fields = ["is_active", "state"]
+
+    @staticmethod
+    def resolve_primary_supplier(business):
+        """
+        Return the active primary SCCL supplier for `business`, creating it with
+        blank contact/registration fields on first access without fabricating details.
+        """
+        supplier = (
+            Supplier.objects.filter(business=business)
+            .filter(Q(name__icontains="singareni") | Q(name__iexact="sccl"))
+            .order_by("-is_active", "id")
+            .first()
+        )
+        if supplier is None:
+            with transaction.atomic():
+                supplier = (
+                    Supplier.objects.filter(business=business)
+                    .filter(Q(name__icontains="singareni") | Q(name__iexact="sccl"))
+                    .order_by("-is_active", "id")
+                    .first()
+                )
+                if supplier is None:
+                    supplier = Supplier.objects.create(
+                        business=business,
+                        name=SupplierViewSet.PRIMARY_SUPPLIER_NAME,
+                        is_active=True,
+                    )
+        elif not supplier.is_active:
+            supplier.is_active = True
+            supplier.save(update_fields=["is_active", "updated_at"])
+        return supplier
+
+    @action(detail=False, methods=["get", "patch"], url_path="primary")
+    def primary(self, request):
+        if not hasattr(request.user, "business_profile"):
+            return Response(
+                {"detail": "You must create a business profile first."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        supplier = self.resolve_primary_supplier(request.user.business_profile)
+        if request.method == "PATCH":
+            payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+            payload["name"] = self.PRIMARY_SUPPLIER_NAME
+            payload.pop("aadhaar_no", None)
+            serializer = SupplierDetailSerializer(
+                supplier,
+                data=payload,
+                partial=True,
+                context={"request": request},
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response(serializer.data)
+
+        serializer = SupplierDetailSerializer(supplier, context={"request": request})
+        return Response(serializer.data)
 
     def get_queryset(self):
         if not hasattr(self.request.user, 'business_profile'):
@@ -505,11 +566,17 @@ class PurchaseViewSet(viewsets.GenericViewSet):
                 {"detail": "Business profile required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        serializer = PurchaseDetailSerializer(data=request.data, context={'request': request})
+
+        payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+        if not payload.get("supplier"):
+            primary_supplier = SupplierViewSet.resolve_primary_supplier(request.user.business_profile)
+            payload["supplier"] = primary_supplier.id
+
+        serializer = PurchaseDetailSerializer(data=payload, context={'request': request})
         serializer.is_valid(raise_exception=True)
         
         # Verify supplier belongs to this business
-        supplier_id = request.data.get('supplier')
+        supplier_id = payload.get('supplier')
         if not Supplier.objects.filter(id=supplier_id, business=request.user.business_profile).exists():
             return Response({"detail": "Invalid supplier selected."}, status=status.HTTP_400_BAD_REQUEST)
             
