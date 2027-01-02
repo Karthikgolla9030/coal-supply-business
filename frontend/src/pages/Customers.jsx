@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
 import { getCustomers } from '../api/customers';
 import { clearApiCache } from '../api/client';
-import { Search, Users, Plus, Phone, MapPin, CreditCard, FilterX } from 'lucide-react';
+import { Search, Users, Phone, MapPin, CreditCard, FilterX } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import './Customers.css';
 
 function useDebounce(value, delay = 350) {
@@ -160,16 +161,6 @@ export default function CustomersPage() {
     <div className="page-content cust-page">
       <div className="cust-header-row">
         <p className="cust-subtitle">{subtitleCount}</p>
-
-        <button
-          type="button"
-          className="cust-add-btn"
-          id="add-customer-btn"
-          onClick={() => navigate('/customers/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Add Customer</span>
-        </button>
       </div>
 
       <div className="std-search-row">
@@ -353,6 +344,12 @@ export default function CustomersPage() {
           )}
         </>
       )}
+
+      <FloatingAddButton
+        id="add-customer-btn"
+        ariaLabel="Add Customer"
+        onClick={() => navigate('/customers/new')}
+      />
     </div>
   );
 }

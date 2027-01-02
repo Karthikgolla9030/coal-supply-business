@@ -5,7 +5,7 @@
   margin: 0 auto;
   width: 100%;
   padding-top: 14px;
-  padding-bottom: 28px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Top Heading Row ─────────────────────────────────────────── */
@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .cust-subtitle {
@@ -23,35 +23,6 @@
   font-weight: 500;
   color: #8f9ea5;
   line-height: 1.3;
-}
-
-.cust-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid rgba(154, 219, 208, 0.35);
-  border-radius: 10px;
-  background: #98d8cd;
-  color: #0b1416;
-  font-family: var(--font-family);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.cust-add-btn:hover {
-  background: #a8e1d7;
-}
-
-.cust-add-btn:active {
-  transform: scale(0.98);
 }
 
 /* ── Search + Filter Toggle ──────────────────────────────────── */
@@ -333,14 +304,7 @@
 
   .cust-header-row {
     gap: 8px;
-    margin-bottom: 14px;
-  }
-
-  .cust-add-btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 12px;
-    gap: 4px;
+    margin-bottom: 10px;
   }
 
   .cust-search-input {

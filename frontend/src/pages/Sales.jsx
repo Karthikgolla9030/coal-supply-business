@@ -4,7 +4,6 @@ import { getSales, getSaleSummary } from '../api/sales';
 import { getCustomers } from '../api/customers';
 import {
   Search,
-  Plus,
   ShoppingCart,
   Layers,
   Tag,
@@ -17,6 +16,7 @@ import {
   FilterX,
 } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import './Sales.css';
 
 const DATE_FILTER_OPTIONS = [
@@ -321,18 +321,6 @@ export default function SalesPage() {
 
   return (
     <div className="page-content sales-page">
-      <div className="sales-header-row">
-        <button
-          type="button"
-          className="sales-add-btn"
-          id="add-sale-btn"
-          onClick={() => navigate('/sales/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Add Sale</span>
-        </button>
-      </div>
-
       <section className="sales-summary-grid" aria-label="Sales summary metrics">
         {summaryCards.map((card) => (
           <div
@@ -636,6 +624,12 @@ export default function SalesPage() {
           )}
         </>
       )}
+
+      <FloatingAddButton
+        id="add-sale-btn"
+        ariaLabel="Add Sale"
+        onClick={() => navigate('/sales/new')}
+      />
     </div>
   );
 }

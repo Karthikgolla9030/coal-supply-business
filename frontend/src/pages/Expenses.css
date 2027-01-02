@@ -5,68 +5,7 @@
   margin: 0 auto;
   width: 100%;
   padding-top: 14px;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
-}
-
-/* ── Top Action Row ──────────────────────────────────────────── */
-.exp-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.exp-heading-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.exp-heading-icon {
-  color: #3dd1b4;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-}
-
-.exp-title {
-  margin: 0;
-  font-size: clamp(1.25rem, 4.8vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f3f6f7;
-  letter-spacing: -0.01em;
-}
-
-.exp-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid rgba(154, 219, 208, 0.35);
-  border-radius: 10px;
-  background: #98d8cd;
-  color: #0b1416;
-  font-family: var(--font-family);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.exp-add-btn:hover {
-  background: #a8e1d7;
-}
-
-.exp-add-btn:active {
-  transform: scale(0.98);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Exactly Two Summary Cards ───────────────────────────────── */
@@ -500,18 +439,6 @@
 @media (max-width: 380px) {
   .exp-page {
     padding-top: 14px;
-  }
-
-  .exp-header-row {
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-
-  .exp-add-btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 12px;
-    gap: 4px;
   }
 
   .exp-summary-grid {

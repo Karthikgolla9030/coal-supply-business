@@ -10,12 +10,12 @@ import {
   FilterX,
   LayoutGrid,
   List,
-  Plus,
   RefreshCw,
   Search,
   Users,
 } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import { ledgerApi } from '../api/ledger';
 import AddEntryModal from '../components/ledger/AddEntryModal';
 import RecordPaymentModal from '../components/ledger/RecordPaymentModal';
@@ -260,19 +260,6 @@ export default function Ledger() {
 
   return (
     <div className="page-content ml-page">
-      {/* Persistent Money & Ledger Add Action */}
-      <div className="ml-header-row">
-        <button
-          type="button"
-          id="ml-add-entry-btn"
-          className="ml-add-btn"
-          onClick={() => setIsAddModalOpen(true)}
-        >
-          <Plus size={17} strokeWidth={2.2} />
-          <span>Add Entry</span>
-        </button>
-      </div>
-
       {error && (
         <div className="alert alert-danger ml-alert">
           <AlertCircle size={18} />
@@ -615,6 +602,12 @@ export default function Ledger() {
           )}
         </div>
       )}
+
+      <FloatingAddButton
+        id="ml-add-entry-btn"
+        ariaLabel="Add Entry"
+        onClick={() => setIsAddModalOpen(true)}
+      />
 
       {/* Preserved Modals */}
       <AddEntryModal

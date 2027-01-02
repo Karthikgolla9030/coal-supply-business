@@ -7,75 +7,7 @@
   display: flex;
   flex-direction: column;
   padding-top: 14px;
-  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
-}
-
-/* ── Top Action Row (+ Add Entry) ────────────────────────────── */
-.ml-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.ml-heading-group {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
-}
-
-.ml-heading-icon-box {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  border-radius: 10px;
-  background: rgba(61, 209, 180, 0.09);
-  border: 1px solid rgba(61, 209, 180, 0.28);
-  color: #3dd1b4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.ml-title {
-  margin: 0;
-  font-size: clamp(1.2rem, 4.6vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f3f6f7;
-  letter-spacing: -0.01em;
-}
-
-.ml-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 15px;
-  border: 1px solid rgba(114, 224, 202, 0.45);
-  border-radius: 11px;
-  background: #2dd4a8;
-  color: #061412;
-  font-family: var(--font-family);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ml-add-btn:hover {
-  background: #3fe0b6;
-}
-
-.ml-add-btn:active {
-  transform: scale(0.985);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── 6-Tab Unified Navigation Container ──────────────────────── */
@@ -1089,12 +1021,6 @@
 }
 
 @media (max-width: 359px) {
-  .ml-add-btn {
-    height: 36px;
-    padding: 0 11px;
-    font-size: 12.5px;
-  }
-
   .ml-summary-grid {
     gap: 8px;
   }

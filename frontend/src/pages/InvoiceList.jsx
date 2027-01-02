@@ -4,7 +4,6 @@ import { getInvoices, downloadInvoicePdf } from '../api/invoices';
 import { getCustomers } from '../api/customers';
 import {
   Search,
-  Plus,
   FilterX,
   Download,
   Eye,
@@ -17,6 +16,7 @@ import {
   Truck,
 } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import './InvoiceList.css';
 
 const DATE_PRESETS = [
@@ -264,19 +264,6 @@ export default function InvoiceList() {
 
   return (
     <div className="page-content invlist-page">
-      {/* Top Action Row */}
-      <div className="invlist-header-row">
-        <button
-          type="button"
-          className="invlist-new-btn"
-          id="new-invoice-btn"
-          onClick={() => navigate('/invoices/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>New Invoice</span>
-        </button>
-      </div>
-
       {/* Search + Square Icon-Only Filter Button */}
       <div className="std-search-row">
         <div className="invlist-search-wrap">
@@ -566,6 +553,12 @@ export default function InvoiceList() {
           </div>
         </>
       )}
+
+      <FloatingAddButton
+        id="new-invoice-btn"
+        ariaLabel="New Invoice"
+        onClick={() => navigate('/invoices/new')}
+      />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { getSuppliers } from '../api/suppliers';
 import {
   Search,
   ShoppingCart,
-  Plus,
   Truck,
   Calendar,
   ChevronDown,
@@ -15,6 +14,7 @@ import {
   FilterX,
 } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import './Purchases.css';
 
 const DATE_FILTER_OPTIONS = [
@@ -294,18 +294,6 @@ export default function PurchasesPage() {
 
   return (
     <div className="page-content purch-page">
-      <div className="purch-header-row">
-        <button
-          type="button"
-          className="purch-add-btn"
-          id="add-purchase-btn"
-          onClick={() => navigate('/purchases/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Add Purchase</span>
-        </button>
-      </div>
-
       <section className="purch-summary-grid" aria-label="Purchase summary metrics">
         {summaryCards.map((card) => (
           <div key={card.key} className="purch-stat-card">
@@ -595,6 +583,12 @@ export default function PurchasesPage() {
           )}
         </>
       )}
+
+      <FloatingAddButton
+        id="add-purchase-btn"
+        ariaLabel="Add Purchase"
+        onClick={() => navigate('/purchases/new')}
+      />
     </div>
   );
 }

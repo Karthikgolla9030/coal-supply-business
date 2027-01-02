@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { getExpenses, getExpenseSummary } from '../api/expenses';
 import {
   Search,
-  Plus,
   FilterX,
   Calendar,
   Tag,
@@ -12,6 +11,7 @@ import {
   Hash,
 } from 'lucide-react';
 import FilterToggleButton from '../components/FilterToggleButton';
+import FloatingAddButton from '../components/FloatingAddButton';
 import './Expenses.css';
 
 export const EXPENSE_CATEGORIES = [
@@ -284,18 +284,6 @@ export default function Expenses() {
 
   return (
     <div className="page-content exp-page">
-      <div className="exp-header-row">
-        <button
-          type="button"
-          className="exp-add-btn"
-          id="add-expense-btn"
-          onClick={() => navigate('/expenses/new')}
-        >
-          <Plus size={16} strokeWidth={2.2} />
-          <span>Add Expense</span>
-        </button>
-      </div>
-
       <section className="exp-summary-grid" aria-label="Expense summary metrics">
         <div className="exp-stat-card">
           <div className="exp-stat-icon exp-stat-icon--teal" aria-hidden="true">
@@ -593,6 +581,12 @@ export default function Expenses() {
           )}
         </>
       )}
+
+      <FloatingAddButton
+        id="add-expense-btn"
+        ariaLabel="Add Expense"
+        onClick={() => navigate('/expenses/new')}
+      />
     </div>
   );
 }
